@@ -390,7 +390,7 @@ body.full.tl .ghint:not([hidden]),body.full.tl .gstick.on{display:block}
       </div>
       <div class="acts">
         <button class="btn cyan" id="bSheetTry">📥 Tải câu hỏi & Chơi thử</button>
-        <button class="btn alt" id="bSheetLink">🔗 Tạo link cố định</button>
+        <button class="btn alt" id="bUnitLink">📚 Tạo link tự chọn Unit</button><button class="btn alt" id="bSheetLink">🔗 Tạo link cố định</button>
       </div>
       <div class="qinfo" id="sheetInfo" aria-live="polite"></div>
       <div class="out" id="out2">
@@ -455,7 +455,7 @@ body.full.tl .ghint:not([hidden]),body.full.tl .gstick.on{display:block}
       <li class="cheer" id="sCheer"></li>
     </ul>
     <div class="acts">
-      <button class="btn" id="sGo">🚀 Bắt đầu chơi</button>
+      <div id="unitPicker" hidden style="width:100%"><label for="unitSelect" style="font-weight:700">📚 Chọn Unit ôn tập</label><select id="unitSelect" style="width:100%;padding:12px;border-radius:12px;font:inherit"></select><p id="unitStatus" aria-live="polite"></p></div><button class="btn" id="sGo">🚀 Bắt đầu chơi</button>
       <button class="btn alt" id="sCancel">Đóng</button>
     </div>
     <p class="qinfo bad" id="sErr"></p>
@@ -617,6 +617,7 @@ async function loadSheet(id,bai){
   const set=await sheetTab(id,'Cài đặt');
   if(!set[0]||(set[0][0]||'').trim()!=='Mục')throw new Error('Không thấy tab “Cài đặt” trong Sheet.');
   const m={};for(const r of set.slice(1))if(r[0])m[r[0].normalize('NFC').trim().toLowerCase()]=(r[1]||'').normalize('NFC').trim();
+  const units=[...new Set([m['bài đang giao'],...(m['danh sách unit']||'').split(/[;,\n]/)].map(x=>(x||'').trim()).filter(Boolean))];
   const name=(bai||m['bài đang giao']||'').trim();if(!name)throw new Error('Ô “Bài đang giao” đang trống.');
   const rows=await sheetTab(id,name);
   const qs=[],errs=[];for(const c of rows.slice(1)){const q=fromRow(c,errs);if(q)qs.push(q)}
@@ -625,7 +626,7 @@ async function loadSheet(id,bai){
   const num=(k,d,lo,hi)=>{const v=parseInt(m[k],10);return v>=lo&&v<=hi?v:d};
   const dk=(m['độ khó']||'').toLowerCase();
   return{cfg:{t:name,n:m['tên giáo viên']||'',c:m['lời cổ vũ']||'',m:num('thời gian (phút)',10,1,60),e:num('năng lượng mỗi câu đúng',50,10,200),x:num('bình năng lượng',300,100,1000),
-    hp:num('số tim',5,1,10),d:dk.startsWith('kh')?2:(dk.startsWith('v')?1:0),s:m['link nhận kết quả']||'',q:qs},errs,name}}
+    hp:num('số tim',5,1,10),d:dk.startsWith('kh')?2:(dk.startsWith('v')?1:0),s:m['link nhận kết quả']||'',q:qs},errs,name,units}}
 
 /* ---------- LINK ENCODING ---------- */
 const b64u=b=>{let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -682,6 +683,7 @@ $('#bSheetLink').addEventListener('click',()=>{const id=sheetIdOf(fSid.value),ou
   if(!id){$('#linkOut2').value='';$('#linkNote2').textContent='Link Google Sheet chưa đúng.';return}
   const bai=fBai.value.trim(),link=baseURL()+'?sheet='+id+(bai?'&bai='+encodeURIComponent(bai):'');$('#linkOut2').value=link;
   $('#linkNote2').textContent=bai?`Link luôn mở tab “${bai}”.`:'Link tự động mở theo ô “Bài đang giao” trong Sheet.'});
+$('#bUnitLink').addEventListener('click',()=>{const id=sheetIdOf(fSid.value);$('#out2').classList.add('on');$('#linkOut2').value=id?baseURL()+'?sheet='+id+'&practice=1':'';$('#linkNote2').textContent=id?'Học sinh tự chọn Unit từ mục Danh sách Unit trong tab Cài đặt (tên tab, cách nhau bằng dấu phẩy).':'Link Google Sheet chưa đúng.';});
 $('#bCopyLink2').addEventListener('click',e=>{$('#linkOut2').select();copy($('#linkOut2').value,e.currentTarget)});
 
 /* ---------- AUDIO ---------- */
@@ -839,6 +841,7 @@ const openM=id=>{const m=$(id),fe=document.fullscreenElement||document.webkitFul
   m.classList.add('on')},closeM=id=>$(id).classList.remove('on');
 
 function openStart(){
+  getArt(1,artPortrait());
   if(!student&&cfgSrc==='form')cfg=formCfg().cfg;
   $('#sTitle').textContent='🍬 '+cfg.t;
   $('#sMeta').textContent=(cfg.n?cfg.n+' · ':'')+cfg.q.length+' câu hỏi (5 Màn)';
@@ -863,10 +866,12 @@ function buildQueues(qs){
 
 function newPlayer(big,L){const h=big?54:36,y=(L&&L.art?artFloor(L,93):440)-h;return{x:80,y,w:26,h,vx:0,vy:0,dir:1,ground:false,coy:0,inv:0,safeX:80,safeY:y}}
 
-function start(){
+let starting=false;
+async function start(){
   const name=$('#sName').value.trim();if(!name){$('#sErr').textContent='Em hãy nhập họ tên nhé!';$('#sName').focus();return}
-  store.set('qg_name',name);
+  if(starting||$('#sGo').disabled)return;starting=true;$('#sGo').disabled=true;$('#sErr').textContent='Đang chuẩn bị thế giới kẹo…';
   try{AC=AC||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  try{let tall=artPortrait();if(!await getArt(1,tall).promise)throw Error('Không tải được ảnh màn 1. Em thử lại nhé.');if(tall!==artPortrait()&&!await getArt(1,artPortrait()).promise)throw Error('Không tải được ảnh màn 1.');}catch(e){$('#sErr').textContent=e.message;starting=false;$('#sGo').disabled=false;return;}starting=false;$('#sGo').disabled=false;$('#sErr').textContent='';store.set('qg_name',name);
   G={
     name,color,lvl:1,L:genLevel(1,cfg.d),savedL:null,savedP:null,
     p:newPlayer(false),cam:0,en:cfg.x,hp:cfg.hp||5,maxHp:cfg.hp||5,
@@ -1326,11 +1331,11 @@ function getArt(lvl,tall){
  if(artCache.has(key))return artCache.get(key);
  const paths=worldArt[lvl-1]||[];const entry={image:null,ready:false};artCache.set(key,entry);
  // Decode only this world's two candidates, retain only the matching orientation.
- Promise.all(paths.map(path=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src='./'+encodeURIComponent(path);}))).then(images=>{
+ entry.promise=Promise.all(paths.map(path=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src='./'+encodeURIComponent(path);}))).then(images=>{
  const valid=images.filter(Boolean).sort((a,b)=>tall?a.width/a.height-b.width/b.height:b.width/b.height-a.width/a.height);
- if(!valid.length)return;
+ if(!valid.length){artCache.delete(key);return false;}
  const im=valid[0],w=tall?440:960,buf=document.createElement('canvas');buf.width=w;buf.height=520;
- const ctx=buf.getContext('2d',{alpha:false});ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,w,520);entry.image=buf;entry.ready=true;
+ const ctx=buf.getContext('2d',{alpha:false});ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,w,520);entry.image=buf;entry.ready=true;return true;
  });
  while(artCache.size>3)artCache.delete(artCache.keys().next().value);
  return entry;
@@ -1744,7 +1749,7 @@ function frame(now){
     $('#setup').hidden=true;$('#guide').hidden=true;$('#tryBox').hidden=true;
     $('#gTitle').textContent='⏳ Đang tải bài…';$('#gSub').textContent='Chờ một chút nhé.';
     requestAnimationFrame(frame);
-    try{const r=await loadSheet(sid,sp.get('bai')||'');cfg=r.cfg;if(!cfg.q.length)throw new Error('Bài chưa có câu hỏi hợp lệ.')}
+    try{const r=await loadSheet(sid,sp.get('bai')||'');cfg=r.cfg;if(!cfg.q.length)throw new Error('Bài chưa có câu hỏi hợp lệ.');if(sp.get('practice')==='1'){const sel=$('#unitSelect');$('#unitPicker').hidden=false;for(const name of [...new Set([r.name,...r.units])]){const opt=document.createElement('option');opt.value=name;opt.textContent=name;sel.append(opt);}sel.value=r.name;sel.onchange=async()=>{sel.disabled=true;$('#sGo').disabled=true;$('#unitStatus').textContent='Đang tải câu hỏi…';try{const next=await loadSheet(sid,sel.value);if(!next.cfg.q.length)throw Error('Unit chưa có câu hỏi.');cfg=next.cfg;$('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent='5 Màn chơi · '+cfg.m+' phút · '+cfg.q.length+' câu hỏi';document.title=cfg.t;openStart();$('#unitStatus').textContent='';}catch(e){sel.value=cfg.t;$('#unitStatus').textContent=e.message;$('#sGo').disabled=!cfg.q.length;}finally{sel.disabled=false;}};}}
     catch(e){$('#gTitle').textContent='Chưa mở được bài';$('#gSub').textContent=e.message;return}
     $('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent=`5 Màn chơi · ${cfg.m} phút · ${cfg.q.length} câu hỏi`;
     document.title=cfg.t;openStart();return;
@@ -1759,5 +1764,5 @@ function frame(now){
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-9 adaptive</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-10 unit picker</div></body>
 </html>
