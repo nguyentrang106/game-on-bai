@@ -379,7 +379,7 @@ body.full.tl .ghint:not([hidden]),body.full.tl .gstick.on{display:block}
   <div class="wrap" style="margin-top:18px">
     <div class="panel">
       <h2>🔗 Cách 2: Link cố định kết nối Google Sheet (Khuyên dùng)</h2>
-      <p class="hint">Đọc trực tiếp định dạng 5 màn (9 cột) hoặc 7 cột cũ từ Google Sheet. Đổi ô “Bài đang giao” trong Sheet là tự động đổi bài cho học sinh.</p>
+      <p class="hint">Google Sheet là nguồn dữ liệu chung cho giáo viên và học sinh. Câu hỏi nhập trực tiếp ở trên chỉ lưu trên thiết bị này; muốn đồng bộ, hãy sửa câu hỏi trong Sheet. Đổi ô “Bài đang giao” trong Sheet là tự động đổi bài cho học sinh.</p>
       <div class="row2">
         <div>
           <label class="f" for="fSid">Link Google Sheet</label>
@@ -392,7 +392,7 @@ body.full.tl .ghint:not([hidden]),body.full.tl .gstick.on{display:block}
       </div>
       <div class="acts">
         <button class="btn cyan" id="bSheetTry">📥 Tải câu hỏi & Chơi thử</button>
-        <button class="btn alt" id="bUnitLink">📚 Tạo link tự chọn Unit</button><button class="btn alt" id="bSheetLink">🔗 Tạo link cố định</button>
+        <button class="btn cyan" id="bOpenPractice">👩‍🎓 Mở trang học sinh</button><button class="btn alt" id="bUnitLink">📚 Tạo link tự chọn Unit</button><button class="btn alt" id="bSheetLink">🔗 Tạo link cố định</button>
       </div>
       <div class="qinfo" id="sheetInfo" aria-live="polite"></div>
       <div class="out" id="out2">
@@ -611,7 +611,7 @@ function parseCSV(t){const rows=[];let row=[],f='',q=false;
     else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(ch!=='\r')f+=ch}
   if(f||row.length){row.push(f);rows.push(row)}return rows}
 async function sheetTab(id,name){
-  let r;try{r=await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}`)}
+  let r;try{r=await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}&_=${Date.now()}`,{cache:'no-store'})}
   catch(e){throw new Error('Không đọc được Google Sheet. Kiểm tra quyền chia sẻ “Bất kỳ ai có đường liên kết – Người xem”.')}
   const t=await r.text();if(!r.ok||/^\s*</.test(t))throw new Error('Không đọc được Google Sheet. Kiểm tra link và quyền chia sẻ.');
   return parseCSV(t)}
@@ -664,7 +664,7 @@ $('#setup').addEventListener('input',showInfo);showInfo();
 async function copy(text,btn){try{await navigator.clipboard.writeText(text);const o=btn.textContent;btn.textContent='✓ Đã copy';setTimeout(()=>btn.textContent=o,1400)}catch(e){btn.textContent='Bôi đen để copy'}}
 /* On a real website, student links always point to the page the teacher is on (no stale address) */
 if(/^https?:$/.test(location.protocol)){F.base.value=location.origin+location.pathname;F.base.style.display='none';$('#lBase').style.display='none';}
-const baseURL=()=>{let b=F.base.value.trim()||location.href;return b.split('#')[0].split('?')[0]};
+const baseURL=()=>location.href.split('#')[0].split('?')[0];
 $('#bLink').addEventListener('click',async()=>{const{cfg}=formCfg();const out=$('#out');out.classList.add('on');
   if(!cfg.q.length){$('#linkOut').value='';$('#linkNote').textContent='Chưa có câu hỏi hợp lệ.';return}
   const link=baseURL()+'#d='+await encode(cfg);$('#linkOut').value=link;$('#linkNote').textContent=`Link có ${cfg.q.length} câu hỏi.`});
@@ -685,6 +685,7 @@ $('#bSheetLink').addEventListener('click',()=>{const id=sheetIdOf(fSid.value),ou
   if(!id){$('#linkOut2').value='';$('#linkNote2').textContent='Link Google Sheet chưa đúng.';return}
   const bai=fBai.value.trim(),link=baseURL()+'?sheet='+id+(bai?'&bai='+encodeURIComponent(bai):'');$('#linkOut2').value=link;
   $('#linkNote2').textContent=bai?`Link luôn mở tab “${bai}”.`:'Link tự động mở theo ô “Bài đang giao” trong Sheet.'});
+$('#bOpenPractice').addEventListener('click',()=>{const id=sheetIdOf(fSid.value);if(!id){$('#sheetInfo').textContent='Link Google Sheet chưa đúng.';return;}window.open(baseURL()+'?sheet='+id+'&practice=1','_blank','noopener');});
 $('#bUnitLink').addEventListener('click',()=>{const id=sheetIdOf(fSid.value);$('#out2').classList.add('on');$('#linkOut2').value=id?baseURL()+'?sheet='+id+'&practice=1':'';$('#linkNote2').textContent=id?'Học sinh tự chọn Unit từ mục Danh sách Unit trong tab Cài đặt (tên tab, cách nhau bằng dấu phẩy).':'Link Google Sheet chưa đúng.';});
 $('#bCopyLink2').addEventListener('click',e=>{$('#linkOut2').select();copy($('#linkOut2').value,e.currentTarget)});
 
@@ -1770,5 +1771,5 @@ getArt(1,artPortrait());
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-14 native background layer</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-15 shared source</div></body>
 </html>
