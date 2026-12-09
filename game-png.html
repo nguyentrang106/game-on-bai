@@ -802,7 +802,7 @@ const openM=id=>{const m=$(id),fe=document.fullscreenElement||document.webkitFul
 function openStart(){
   if(!student&&cfgSrc==='form')cfg=formCfg().cfg;
   $('#sTitle').textContent='🍬 '+cfg.t;
-  $('#sMeta').textContent=(cfg.n?'Thầy/cô: '+cfg.n+' · ':'')+cfg.q.length+' câu hỏi (5 Màn)';
+  $('#sMeta').textContent=(cfg.n?cfg.n+' · ':'')+cfg.q.length+' câu hỏi (5 Màn)';
   $('#sTime').textContent=`Thời gian: ${cfg.m} phút · ${cfg.hp||5} tim ❤️.`;
   $('#sCheer').textContent=cfg.c||'';
   $('#sErr').textContent=cfg.q.length?'':'Chưa có câu hỏi hợp lệ!';
