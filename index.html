@@ -352,7 +352,7 @@ body.full.tl .ghint:not([hidden]),body.full.tl .gstick.on{display:block}
           <select id="fHp"><option>3</option><option selected>5</option><option>7</option></select>
         </div>
       </div>
-      <label class="f">Nhịp độ học tập</label><div class="row2"><div><label class="f" for="fFree">Chơi tự do (giây)</label><input id="fFree" type="number" min="0" max="120" value="11"></div><div><label class="f" for="fGap">Khoảng cách câu hỏi (giây)</label><input id="fGap" type="number" min="5" max="120" value="15"></div></div><label class="f" for="fNeed">Số câu đúng mỗi màn</label><input id="fNeed" type="number" min="1" max="30" value="5"><p class="note">Link nhập tay dùng các giá trị trên. Link Google Sheet dùng ba mục tương ứng trong tab Cài đặt; mặc định 11, 15, 5.</p><label class="f">Độ khó (tốc độ tụt năng lượng)</label>
+      <label class="f">Nhịp độ học tập</label><div class="row2"><div><label class="f" for="fFree">Chơi tự do (giây)</label><input id="fFree" type="number" min="0" max="120" value="11"></div><div><label class="f" for="fGap">Khoảng cách câu hỏi (giây)</label><input id="fGap" type="number" min="5" max="120" value="15"></div></div><label class="f" for="fNeed">Số câu đúng mỗi màn</label><input id="fNeed" type="number" min="1" max="30" value="5"><p class="note">Các link tạo bên dưới mang theo cấu hình này. Link cũ không có thông số sẽ đọc tab Cài đặt hoặc dùng mặc định 11, 15, 5.</p><label class="f">Độ khó (tốc độ tụt năng lượng)</label>
       <div class="seg">
         <label><input type="radio" name="dif" value="0" checked><span>Dễ</span></label>
         <label><input type="radio" name="dif" value="1"><span>Vừa</span></label>
@@ -454,7 +454,7 @@ body.full.tl .ghint:not([hidden]),body.full.tl .gstick.on{display:block}
       <li><b>Món quà bí mật:</b> Húc hộp <b>?</b> để nhận <b>Súng Kẹo Pháo Hoa (F)</b>, Nấm Khổng Lồ, Sao Cầu Vồng, Khiên Bong Bóng, Nam Châm Xu và <b>Dây Leo lên Vườn Kẹo Bông</b>!</li>
       <li><b>Chuỗi Streak 🔥:</b> Trả lời đúng liên tiếp 3 câu nhận Nam châm, 5 câu nhận Khiên, 8 câu nhân đôi điểm!</li>
       <li id="sTime"></li>
-      <li class="cheer" id="sCheer"></li>
+      <li id="sPace"></li><li class="cheer" id="sCheer"></li>
     </ul>
     <p id="mobilePlayNote" hidden style="background:#e6f5ff;border:1px solid #a7d8f5;border-radius:12px;padding:12px;color:#16476b;font-weight:700">📱 Để chơi tốt nhất, hãy nhấn nút ⛶ Mở rộng màn hình trước khi bắt đầu. <button type="button" class="btn cyan" id="sExpand">⛶ Mở rộng màn hình</button></p><div class="acts">
       <div id="unitPicker" hidden style="width:100%"><label for="unitSelect" style="font-weight:700">📚 Chọn Unit ôn tập</label><select id="unitSelect" style="width:100%;padding:12px;border-radius:12px;font:inherit"></select><p id="unitStatus" aria-live="polite"></p></div><button class="btn" id="sGo">🚀 Bắt đầu chơi</button>
@@ -674,6 +674,7 @@ $('#bLink').addEventListener('click',async()=>{const{cfg}=formCfg();const out=$(
 $('#bCopyLink').addEventListener('click',e=>{$('#linkOut').select();copy($('#linkOut').value,e.currentTarget)});
 $('#bCopyCode').addEventListener('click',e=>copy($('#gsCode').textContent,e.currentTarget));
 
+const paceQuery=()=>`&free=${paceNum($('#fFree').value,11,0,120)}&gap=${paceNum($('#fGap').value,15,5,120)}&need=${paceNum($('#fNeed').value,5,1,30)}`;function linkPace(c,sp){for(const [k,d,lo,hi] of [['free',11,0,120],['gap',15,5,120],['need',5,1,30]])if(sp.has(k))c[k]=paceNum(sp.get(k),d,lo,hi);return c;}
 const fSid=$('#fSid'),fBai=$('#fBai');fSid.value=store.get('qg2_sid',fSid.value);fBai.value=store.get('qg2_bai','');
 fSid.addEventListener('input',()=>store.set('qg2_sid',fSid.value));fBai.addEventListener('input',()=>store.set('qg2_bai',fBai.value));
 $('#bSheetTry').addEventListener('click',async()=>{const info=$('#sheetInfo'),id=sheetIdOf(fSid.value);
@@ -682,14 +683,14 @@ $('#bSheetTry').addEventListener('click',async()=>{const info=$('#sheetInfo'),id
   try{const r=await loadSheet(id,fBai.value.trim());
     info.className='qinfo '+(r.cfg.q.length?'good':'bad');
     info.innerHTML=`Tab “${esc(r.name)}”: đọc được ${r.cfg.q.length} câu hỏi ✓`;
-    if(r.cfg.q.length){cfg=r.cfg;cfgSrc='sheet';$('#stage').scrollIntoView({behavior:'smooth',block:'center'});openStart()}}
+    if(r.cfg.q.length){cfg=linkPace(r.cfg,new URLSearchParams(paceQuery().slice(1)));cfgSrc='sheet';$('#stage').scrollIntoView({behavior:'smooth',block:'center'});openStart()}}
   catch(e){info.className='qinfo bad';info.textContent=e.message}});
 $('#bSheetLink').addEventListener('click',()=>{const id=sheetIdOf(fSid.value),out=$('#out2');out.classList.add('on');
   if(!id){$('#linkOut2').value='';$('#linkNote2').textContent='Link Google Sheet chưa đúng.';return}
-  const bai=fBai.value.trim(),link=baseURL()+'?sheet='+id+'&practice=0'+(bai?'&bai='+encodeURIComponent(bai):'');$('#linkOut2').value=link;
+  const bai=fBai.value.trim(),link=baseURL()+'?sheet='+id+'&practice=0'+paceQuery()+(bai?'&bai='+encodeURIComponent(bai):'');$('#linkOut2').value=link;
   $('#linkNote2').textContent=bai?`Link luôn mở tab “${bai}”.`:'Link tự động mở theo ô “Bài đang giao” trong Sheet.'});
-$('#bOpenPractice').addEventListener('click',()=>{const id=sheetIdOf(fSid.value);if(!id){$('#sheetInfo').textContent='Link Google Sheet chưa đúng.';return;}window.open(baseURL()+'?sheet='+id+'&practice=1','_blank','noopener');});
-$('#bUnitLink').addEventListener('click',()=>{const id=sheetIdOf(fSid.value);$('#out2').classList.add('on');$('#linkOut2').value=id?baseURL()+'?sheet='+id+'&practice=1':'';$('#linkNote2').textContent=id?'Học sinh tự chọn Unit từ mục Danh sách Unit trong tab Cài đặt (tên tab, cách nhau bằng dấu phẩy).':'Link Google Sheet chưa đúng.';});
+$('#bOpenPractice').addEventListener('click',()=>{const id=sheetIdOf(fSid.value);if(!id){$('#sheetInfo').textContent='Link Google Sheet chưa đúng.';return;}window.open(baseURL()+'?sheet='+id+'&practice=1'+paceQuery(),'_blank','noopener');});
+$('#bUnitLink').addEventListener('click',()=>{const id=sheetIdOf(fSid.value);$('#out2').classList.add('on');$('#linkOut2').value=id?baseURL()+'?sheet='+id+'&practice=1'+paceQuery():'';$('#linkNote2').textContent=id?'Học sinh tự chọn Unit từ mục Danh sách Unit trong tab Cài đặt (tên tab, cách nhau bằng dấu phẩy).':'Link Google Sheet chưa đúng.';});
 $('#bCopyLink2').addEventListener('click',e=>{$('#linkOut2').select();copy($('#linkOut2').value,e.currentTarget)});
 
 /* ---------- AUDIO ---------- */
@@ -856,7 +857,7 @@ function openStart(){
   $('#sTitle').textContent='🍬 '+cfg.t;
   $('#sMeta').textContent=(cfg.n?cfg.n+' · ':'')+cfg.q.length+' câu hỏi (5 Màn)';
   $('#sTime').textContent=`Thời gian: ${cfg.m} phút · ${cfg.hp||5} tim ❤️.`;
-  $('#sCheer').textContent=cfg.c||'';
+  $('#sPace').textContent=`Chơi tự do ${paceNum(cfg.free,11,0,120)} giây · Câu hỏi mỗi ${paceNum(cfg.gap,15,5,120)} giây · ${paceNum(cfg.need,5,1,30)} câu đúng/màn`;$('#sCheer').textContent=cfg.c||'';
   $('#sErr').textContent=cfg.q.length?'':'Chưa có câu hỏi hợp lệ!';
   $('#sGo').disabled=!cfg.q.length;$('#sCancel').hidden=student;
   $('#sName').value=store.get('qg_name','');openM('#mStart');setTimeout(()=>$('#sName').focus(),50);
@@ -1146,7 +1147,7 @@ function damageBoss(dmg,quiz=false){
   G.parts.push({x:B.x+B.w/2,y:B.y-12,vx:0,vy:-1.2,life:45,k:'txt',s:'-'+dmg+' 💥',c:'#FEE440'});
   if(B.hp<=0&&G.stageOk<paceNum(cfg.need,5,1,30)){B.hp=1;return;}
   if(B.hp<=0){
-    B.dead=1;G.score+=1500;G.state='clear';
+    closeM('#mQ');B.dead=1;G.score+=1500;G.state='clear';
     for(let i=0;i<6;i++)setTimeout(()=>spawnFirework(G.cam+180+Math.random()*600,80+Math.random()*180),i*220);
     [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,0.16,'triangle'),i*110));
     setTimeout(()=>finish(false,true),2400);
@@ -1761,7 +1762,7 @@ getArt(worldId(1),artPortrait());
     $('#setup').hidden=true;$('#guide').hidden=true;$('#tryBox').hidden=true;
     $('#gTitle').textContent='⏳ Đang tải bài…';$('#gSub').textContent='Chờ một chút nhé.';
     requestAnimationFrame(frame);
-    try{const r=await loadSheet(sid,sp.get('bai')||'');cfg=r.cfg;if(!cfg.q.length)throw new Error('Bài chưa có câu hỏi hợp lệ.');if(sp.get('practice')==='1'||(!sp.has('bai')&&sp.get('practice')!=='0')){const sel=$('#unitSelect');$('#unitPicker').hidden=false;sel.replaceChildren();for(const name of [...new Set([...r.units,r.name])]){const opt=document.createElement('option');opt.value=name;opt.textContent=name;sel.append(opt);}sel.value=r.name;sel.onchange=async()=>{sel.disabled=true;$('#sGo').disabled=true;$('#unitStatus').textContent='Đang tải câu hỏi…';try{const next=await loadSheet(sid,sel.value);if(!next.cfg.q.length)throw Error('Unit chưa có câu hỏi.');const typedName=$('#sName').value;cfg=next.cfg;$('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent='5 Màn chơi · '+cfg.m+' phút · '+cfg.q.length+' câu hỏi';document.title=cfg.t;openStart();$('#sName').value=typedName;$('#unitStatus').textContent='';}catch(e){sel.value=cfg.t;$('#unitStatus').textContent=e.message;$('#sGo').disabled=!cfg.q.length;}finally{sel.disabled=false;}};}}
+    try{const r=await loadSheet(sid,sp.get('bai')||'');cfg=linkPace(r.cfg,sp);if(!cfg.q.length)throw new Error('Bài chưa có câu hỏi hợp lệ.');if(sp.get('practice')==='1'||(!sp.has('bai')&&sp.get('practice')!=='0')){const sel=$('#unitSelect');$('#unitPicker').hidden=false;sel.replaceChildren();for(const name of [...new Set([...r.units,r.name])]){const opt=document.createElement('option');opt.value=name;opt.textContent=name;sel.append(opt);}sel.value=r.name;sel.onchange=async()=>{sel.disabled=true;$('#sGo').disabled=true;$('#unitStatus').textContent='Đang tải câu hỏi…';try{const next=await loadSheet(sid,sel.value);if(!next.cfg.q.length)throw Error('Unit chưa có câu hỏi.');const typedName=$('#sName').value;cfg=linkPace(next.cfg,sp);$('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent='5 Màn chơi · '+cfg.m+' phút · '+cfg.q.length+' câu hỏi';document.title=cfg.t;openStart();$('#sName').value=typedName;$('#unitStatus').textContent='';}catch(e){sel.value=cfg.t;$('#unitStatus').textContent=e.message;$('#sGo').disabled=!cfg.q.length;}finally{sel.disabled=false;}};}}
     catch(e){$('#gTitle').textContent='Chưa mở được bài';$('#gSub').textContent=e.message;return}
     $('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent=`5 Màn chơi · ${cfg.m} phút · ${cfg.q.length} câu hỏi`;
     document.title=cfg.t;openStart();return;
@@ -1776,5 +1777,5 @@ getArt(worldId(1),artPortrait());
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261210-20 eleven seconds</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261210-21 teacher student sync</div></body>
 </html>
