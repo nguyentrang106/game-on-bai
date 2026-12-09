@@ -1332,7 +1332,7 @@ function getArt(lvl,tall){
  const paths=worldArt[lvl-1]||[],entry={image:null,ready:false};artCache.set(key,entry);
  const ordered=tall?[...paths].reverse():paths;
  const load=path=>new Promise(resolve=>{const url='./'+encodeURIComponent(path);const early=window.firstArt;const im=early&&early.src===new URL(url,location.href).href?early:new Image();im.fetchPriority=lvl===1?'high':'auto';if(im.complete&&im.naturalWidth){resolve(im);return;}im.onload=()=>resolve(im);im.onerror=()=>resolve(null);if(im!==early)im.src=url;else if(im.complete&&!im.naturalWidth)resolve(null);});
- entry.promise=(async()=>{for(const path of ordered){const im=await load(path);if(!im)continue;if((im.width<im.height)!==tall&&path!==ordered[ordered.length-1])continue;const buf=document.createElement('canvas');buf.width=tall?440:960;buf.height=520;buf.getContext('2d',{alpha:false}).drawImage(im,0,0,buf.width,buf.height);entry.image=buf;entry.ready=true;if(lvl===1)window.firstArt=null;return true;}artCache.delete(key);return false;})();
+ entry.promise=(async()=>{for(const path of ordered){const im=await load(path);if(!im)continue;if((im.width<im.height)!==tall&&path!==ordered[ordered.length-1])continue;entry.image=im;entry.ready=true;if(lvl===1)window.firstArt=null;return true;}artCache.delete(key);return false;})();
  while(artCache.size>3)artCache.delete(artCache.keys().next().value);return entry;
 }
 const touchLayout=()=>matchMedia('(pointer: coarse)').matches&&Math.min(innerWidth,innerHeight)<820||navigator.maxTouchPoints>0&&innerWidth<1100;
@@ -1563,10 +1563,10 @@ function drawItem(it,t){
   c.font='26px sans-serif';c.textAlign='center';c.fillText(icons[it.k]||'🎁',x+14,y+24);
 }
 
-let renderScale=1,slowFrames=0,fastFrames=0;
+const nativeScale=Math.min(2,Math.max(1,window.devicePixelRatio||1));let renderScale=nativeScale,slowFrames=0,fastFrames=0;
 function draw(now){
   fitView();
-  const scale=renderScale;const bw=Math.round(VW*scale),bh=Math.round(VH*scale);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}c.setTransform(bw/VW,0,0,bh/VH,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low';
+  const scale=renderScale;const bw=Math.round(VW*scale),bh=Math.round(VH*scale);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}c.setTransform(bw/VW,0,0,bh/VH,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';
   const t=now/16.67, L=G?G.L:demo.L, cam=G?G.cam:demo.cam, lvl=G?G.lvl:1;
   const W=WORLDS[(lvl-1)%5];
   drawWorldBG(W,cam,t,L.isBonus);
@@ -1732,7 +1732,7 @@ function frame(now){
   if(G&&G.state==='play'){acc+=dt;while(acc>=16.67&&G.state==='play'){step();acc-=16.67}}else acc=0;
   if(!G)demo.cam=0;
   if(G&&G.state!=='end'&&G.state!=='pause'&&Date.now()>=G.endAt)finish(true,false);
-  if(!document.hidden&&now-lastDraw>=(G&&G.state==='play'?15:200)){const t0=performance.now();draw(now);const cost=performance.now()-t0;lastDraw=now;if(G&&G.state==='play'){if(cost>14){slowFrames++;fastFrames=0;}else if(cost<6){fastFrames++;slowFrames=0;}if(slowFrames>20){renderScale=Math.max(.75,renderScale-.125);slowFrames=0;}if(fastFrames>180){renderScale=Math.min(1.5,renderScale+.125);fastFrames=0;}}}if(now-hudT>120){hud();hudT=now}
+  if(!document.hidden&&now-lastDraw>=(G&&G.state==='play'?15:200)){const t0=performance.now();draw(now);const cost=performance.now()-t0;lastDraw=now;if(G&&G.state==='play'){if(cost>14){slowFrames++;fastFrames=0;}else if(cost<6){fastFrames++;slowFrames=0;}if(slowFrames>20){renderScale=Math.max(1.25,renderScale-.125);slowFrames=0;}if(fastFrames>180){renderScale=Math.min(nativeScale,renderScale+.125);fastFrames=0;}}}if(now-hudT>120){hud();hudT=now}
 }
 
 /* ---------- BOOT ---------- */
@@ -1760,5 +1760,5 @@ getArt(1,artPortrait());
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-12 early preload</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-13 sharp artwork</div></body>
 </html>
