@@ -456,7 +456,7 @@ body.full.tl .ghint:not([hidden]),body.full.tl .gstick.on{display:block}
       <li id="sTime"></li>
       <li class="cheer" id="sCheer"></li>
     </ul>
-    <div class="acts">
+    <p id="mobilePlayNote" hidden style="background:#e6f5ff;border:1px solid #a7d8f5;border-radius:12px;padding:12px;color:#16476b;font-weight:700">📱 Để chơi tốt nhất, hãy nhấn nút ⛶ Mở rộng màn hình trước khi bắt đầu. <button type="button" class="btn cyan" id="sExpand">⛶ Mở rộng màn hình</button></p><div class="acts">
       <div id="unitPicker" hidden style="width:100%"><label for="unitSelect" style="font-weight:700">📚 Chọn Unit ôn tập</label><select id="unitSelect" style="width:100%;padding:12px;border-radius:12px;font:inherit"></select><p id="unitStatus" aria-live="polite"></p></div><button class="btn" id="sGo">🚀 Bắt đầu chơi</button>
       <button class="btn alt" id="sCancel">Đóng</button>
     </div>
@@ -619,7 +619,7 @@ async function loadSheet(id,bai){
   const set=await sheetTab(id,'Cài đặt');
   if(!set[0]||(set[0][0]||'').trim()!=='Mục')throw new Error('Không thấy tab “Cài đặt” trong Sheet.');
   const m={};for(const r of set.slice(1))if(r[0])m[r[0].normalize('NFC').trim().toLowerCase()]=(r[1]||'').normalize('NFC').trim();
-  const units=[...new Set([m['bài đang giao'],...(m['danh sách unit']||'').split(/[;,\n]/)].map(x=>(x||'').trim()).filter(Boolean))];
+  const listed=(m['danh sách unit']||'').split(/[;,\n]/).map(x=>x.trim()).filter(Boolean);const known=id==='1cnZc2eaLUUm8qsBcFQ3KpDuuSwGRN1HwE0obyxUZZbY'?Array.from({length:12},(_,i)=>'Unit '+(i+1)):[];const units=[...new Set([...known,...listed,m['bài đang giao']].filter(Boolean))];
   const name=(bai||m['bài đang giao']||'').trim();if(!name)throw new Error('Ô “Bài đang giao” đang trống.');
   const rows=await sheetTab(id,name);
   const qs=[],errs=[];for(const c of rows.slice(1)){const q=fromRow(c,errs);if(q)qs.push(q)}
@@ -843,7 +843,9 @@ const openM=id=>{const m=$(id),fe=document.fullscreenElement||document.webkitFul
   else if(!fe&&m.parentNode!==document.body)document.body.appendChild(m);
   m.classList.add('on')},closeM=id=>$(id).classList.remove('on');
 
+$('#sExpand').addEventListener('click',()=>{if(!isFs())$('#bFs').click();});
 function openStart(){
+  $('#mobilePlayNote').hidden=!(navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches);
   getArt(1,artPortrait());
   if(!student&&cfgSrc==='form')cfg=formCfg().cfg;
   $('#sTitle').textContent='🍬 '+cfg.t;
@@ -1756,7 +1758,7 @@ getArt(1,artPortrait());
     $('#setup').hidden=true;$('#guide').hidden=true;$('#tryBox').hidden=true;
     $('#gTitle').textContent='⏳ Đang tải bài…';$('#gSub').textContent='Chờ một chút nhé.';
     requestAnimationFrame(frame);
-    try{const r=await loadSheet(sid,sp.get('bai')||'');cfg=r.cfg;if(!cfg.q.length)throw new Error('Bài chưa có câu hỏi hợp lệ.');if(sp.get('practice')==='1'){const sel=$('#unitSelect');$('#unitPicker').hidden=false;for(const name of [...new Set([r.name,...r.units])]){const opt=document.createElement('option');opt.value=name;opt.textContent=name;sel.append(opt);}sel.value=r.name;sel.onchange=async()=>{sel.disabled=true;$('#sGo').disabled=true;$('#unitStatus').textContent='Đang tải câu hỏi…';try{const next=await loadSheet(sid,sel.value);if(!next.cfg.q.length)throw Error('Unit chưa có câu hỏi.');cfg=next.cfg;$('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent='5 Màn chơi · '+cfg.m+' phút · '+cfg.q.length+' câu hỏi';document.title=cfg.t;openStart();$('#unitStatus').textContent='';}catch(e){sel.value=cfg.t;$('#unitStatus').textContent=e.message;$('#sGo').disabled=!cfg.q.length;}finally{sel.disabled=false;}};}}
+    try{const r=await loadSheet(sid,sp.get('bai')||'');cfg=r.cfg;if(!cfg.q.length)throw new Error('Bài chưa có câu hỏi hợp lệ.');if(sp.get('practice')==='1'){const sel=$('#unitSelect');$('#unitPicker').hidden=false;for(const name of [...new Set([r.name,...r.units])]){const opt=document.createElement('option');opt.value=name;opt.textContent=name;sel.append(opt);}sel.value=r.name;sel.onchange=async()=>{sel.disabled=true;$('#sGo').disabled=true;$('#unitStatus').textContent='Đang tải câu hỏi…';try{const next=await loadSheet(sid,sel.value);if(!next.cfg.q.length)throw Error('Unit chưa có câu hỏi.');const typedName=$('#sName').value;cfg=next.cfg;$('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent='5 Màn chơi · '+cfg.m+' phút · '+cfg.q.length+' câu hỏi';document.title=cfg.t;openStart();$('#sName').value=typedName;$('#unitStatus').textContent='';}catch(e){sel.value=cfg.t;$('#unitStatus').textContent=e.message;$('#sGo').disabled=!cfg.q.length;}finally{sel.disabled=false;}};}}
     catch(e){$('#gTitle').textContent='Chưa mở được bài';$('#gSub').textContent=e.message;return}
     $('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent=`5 Màn chơi · ${cfg.m} phút · ${cfg.q.length} câu hỏi`;
     document.title=cfg.t;openStart();return;
@@ -1771,5 +1773,5 @@ getArt(1,artPortrait());
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-15 shared source</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261210-16 unit list mobile hint</div></body>
 </html>
