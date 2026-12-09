@@ -1319,7 +1319,22 @@ function smilingCloud(x,y,s,t){
   c.restore();
 }
 
-const worldArt=[["Phong cảnh kẹo ngọt pastel mộng mơ-1.png","Xứ sở kẹo ngọt kỳ diệu-1.png"],["Khu rừng cam tươi sáng bên thác nước-2.png","Phong cảnh rừng cam chanh kỳ ảo-3.png"],["Hẻm Núi Hoàng Hôn Ngọt Ngào-4.png","Hẻm núi hoàng hôn rực rỡ đầy quả mọng-3.png"],["Vương quốc lâu đài giữa mây trời-4.png","Vương quốc mây cầu vồng kỳ ảo-5.png"],["Lâu đài neon giữa tiệc pháo hoa-5.png","Bộ thế giới game pastel đáng yêu-2.png"]].map(paths=>paths.map(path=>{const im=new Image();const raw='https://raw.githubusercontent.com/nguyentrang106/game-on-bai/main/';let attempt=0;const urls=[raw+encodeURIComponent(path), './'+encodeURIComponent(path),raw+encodeURIComponent(path.normalize('NFC'))];im.onerror=()=>{if(++attempt<urls.length)im.src=urls[attempt];};im.src=urls[0];return im;}));
+const worldArt=[["Phong cảnh kẹo ngọt pastel mộng mơ-1.png","Xứ sở kẹo ngọt kỳ diệu-1.png"],["Khu rừng cam tươi sáng bên thác nước-2.png","Phong cảnh rừng cam chanh kỳ ảo-3.png"],["Hẻm Núi Hoàng Hôn Ngọt Ngào-4.png","Hẻm núi hoàng hôn rực rỡ đầy quả mọng-3.png"],["Vương quốc lâu đài giữa mây trời-4.png","Vương quốc mây cầu vồng kỳ ảo-5.png"],["Lâu đài neon giữa tiệc pháo hoa-5.png","Bộ thế giới game pastel đáng yêu-2.png"]];
+const artCache=new Map();
+function getArt(lvl,tall){
+ const key=lvl+':'+tall;
+ if(artCache.has(key))return artCache.get(key);
+ const paths=worldArt[lvl-1]||[];const entry={image:null,ready:false};artCache.set(key,entry);
+ // Decode only this world's two candidates, retain only the matching orientation.
+ Promise.all(paths.map(path=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src='./'+encodeURIComponent(path);}))).then(images=>{
+ const valid=images.filter(Boolean).sort((a,b)=>tall?a.width/a.height-b.width/b.height:b.width/b.height-a.width/a.height);
+ if(!valid.length)return;
+ const im=valid[0],w=tall?440:960,buf=document.createElement('canvas');buf.width=w;buf.height=520;
+ const ctx=buf.getContext('2d',{alpha:false});ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,w,520);entry.image=buf;entry.ready=true;
+ });
+ while(artCache.size>3)artCache.delete(artCache.keys().next().value);
+ return entry;
+}
 const touchLayout=()=>matchMedia('(pointer: coarse)').matches&&Math.min(innerWidth,innerHeight)<820||navigator.maxTouchPoints>0&&innerWidth<1100;
 /* Mobile: the canvas fills the free space; the visible world width (VW) follows the screen shape, height stays 13 rows */
 let viewKey='';
@@ -1336,8 +1351,7 @@ function fitView(){
 const touchLayoutOld=()=>matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100;
 function drawWorldBG(W,cam,t,isBonus){
   const L=G?G.L:demo.L;const portrait=L.art?L.art.tall:artPortrait();
-  const loaded=(worldArt[W.id-1]||[]).filter(im=>im.complete&&im.naturalWidth>0);
-  const art=loaded.sort((a,b)=>portrait?a.naturalWidth/a.naturalHeight-b.naturalWidth/b.naturalHeight:b.naturalWidth/b.naturalHeight-a.naturalWidth/a.naturalHeight)[0];
+  const entry=getArt(W.id,portrait);const art=entry.image;
   if(!isBonus){
     c.fillStyle=W.sky[0];c.fillRect(0,0,VW,VH);
     if(art&&L.art){const w=L.art.pw;for(let n=Math.floor(cam/w);n<=Math.floor((cam+VW)/w);n++){c.save();c.translate(n*w-cam+(n%2?w:0),0);c.scale(n%2?-1:1,1);c.drawImage(art,0,0,w,VH);c.restore();}}
@@ -1549,9 +1563,10 @@ function drawItem(it,t){
   c.font='26px sans-serif';c.textAlign='center';c.fillText(icons[it.k]||'🎁',x+14,y+24);
 }
 
+let renderScale=1,slowFrames=0,fastFrames=0;
 function draw(now){
   fitView();
-  const dpr=Math.min(1.5,window.devicePixelRatio||1);const rect=cv.getBoundingClientRect();const scale=Math.min(1.5,Math.max(0.75,dpr*Math.min(rect.width/VW||1,rect.height/VH||1)));const bw=Math.round(VW*scale),bh=Math.round(VH*scale);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}c.setTransform(bw/VW,0,0,bh/VH,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low';
+  const scale=renderScale;const bw=Math.round(VW*scale),bh=Math.round(VH*scale);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}c.setTransform(bw/VW,0,0,bh/VH,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low';
   const t=now/16.67, L=G?G.L:demo.L, cam=G?G.cam:demo.cam, lvl=G?G.lvl:1;
   const W=WORLDS[(lvl-1)%5];
   drawWorldBG(W,cam,t,L.isBonus);
@@ -1713,11 +1728,11 @@ function hud(){
 }
 function frame(now){
   requestAnimationFrame(frame);
-  const dt=Math.min(100,now-(last||now));last=now;
+  const dt=Math.min(50,now-(last||now));last=now;if(document.hidden){acc=0;return;}
   if(G&&G.state==='play'){acc+=dt;while(acc>=16.67&&G.state==='play'){step();acc-=16.67}}else acc=0;
-  if(!G)demo.cam=(now*0.045)%(demo.L.w*T-VW-180);
+  if(!G)demo.cam=0;
   if(G&&G.state!=='end'&&G.state!=='pause'&&Date.now()>=G.endAt)finish(true,false);
-  if(!document.hidden&&now-lastDraw>=(G&&G.state==='play'?32:100)){draw(now);lastDraw=now;}if(now-hudT>120){hud();hudT=now}
+  if(!document.hidden&&now-lastDraw>=(G&&G.state==='play'?15:200)){const t0=performance.now();draw(now);const cost=performance.now()-t0;lastDraw=now;if(G&&G.state==='play'){if(cost>14){slowFrames++;fastFrames=0;}else if(cost<6){fastFrames++;slowFrames=0;}if(slowFrames>20){renderScale=Math.max(.75,renderScale-.125);slowFrames=0;}if(fastFrames>180){renderScale=Math.min(1.5,renderScale+.125);fastFrames=0;}}}if(now-hudT>120){hud();hudT=now}
 }
 
 /* ---------- BOOT ---------- */
@@ -1744,5 +1759,5 @@ function frame(now){
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-8 performance</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-9 adaptive</div></body>
 </html>
