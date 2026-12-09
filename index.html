@@ -262,7 +262,7 @@ body.full:not(.mob) #stage.console{padding:8px 14px 14px;gap:8px}
 .gstick i{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;background:rgba(255,255,255,.75)}
 body.full.tl .ghint:not([hidden]),body.full.tl .gstick.on{display:block}
 </style>
-</head>
+<script> (function(){var tall=matchMedia('(pointer: coarse)').matches&&innerHeight>innerWidth;var l=document.createElement('link');l.rel='preload';l.as='image';l.fetchPriority='high';l.href='./'+encodeURIComponent(["Phong cảnh kẹo ngọt pastel mộng mơ-1.png","Xứ sở kẹo ngọt kỳ diệu-1.png"][tall?1:0]);document.head.appendChild(l);})(); </script></head>
 <body>
 
 <section class="band">
@@ -1327,18 +1327,12 @@ function smilingCloud(x,y,s,t){
 const worldArt=[["Phong cảnh kẹo ngọt pastel mộng mơ-1.png","Xứ sở kẹo ngọt kỳ diệu-1.png"],["Khu rừng cam tươi sáng bên thác nước-2.png","Phong cảnh rừng cam chanh kỳ ảo-3.png"],["Hẻm Núi Hoàng Hôn Ngọt Ngào-4.png","Hẻm núi hoàng hôn rực rỡ đầy quả mọng-3.png"],["Vương quốc lâu đài giữa mây trời-4.png","Vương quốc mây cầu vồng kỳ ảo-5.png"],["Lâu đài neon giữa tiệc pháo hoa-5.png","Bộ thế giới game pastel đáng yêu-2.png"]];
 const artCache=new Map();
 function getArt(lvl,tall){
- const key=lvl+':'+tall;
- if(artCache.has(key))return artCache.get(key);
- const paths=worldArt[lvl-1]||[];const entry={image:null,ready:false};artCache.set(key,entry);
- // Decode only this world's two candidates, retain only the matching orientation.
- entry.promise=Promise.all(paths.map(path=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src='./'+encodeURIComponent(path);}))).then(images=>{
- const valid=images.filter(Boolean).sort((a,b)=>tall?a.width/a.height-b.width/b.height:b.width/b.height-a.width/a.height);
- if(!valid.length){artCache.delete(key);return false;}
- const im=valid[0],w=tall?440:960,buf=document.createElement('canvas');buf.width=w;buf.height=520;
- const ctx=buf.getContext('2d',{alpha:false});ctx.imageSmoothingQuality='high';ctx.drawImage(im,0,0,w,520);entry.image=buf;entry.ready=true;return true;
- });
- while(artCache.size>3)artCache.delete(artCache.keys().next().value);
- return entry;
+ const key=lvl+':'+tall;if(artCache.has(key))return artCache.get(key);
+ const paths=worldArt[lvl-1]||[],entry={image:null,ready:false};artCache.set(key,entry);
+ const ordered=tall?[...paths].reverse():paths;
+ const load=path=>new Promise(resolve=>{const im=new Image();im.fetchPriority=lvl===1?'high':'auto';im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src='./'+encodeURIComponent(path);});
+ entry.promise=(async()=>{for(const path of ordered){const im=await load(path);if(!im)continue;if((im.width<im.height)!==tall&&path!==ordered[ordered.length-1])continue;const buf=document.createElement('canvas');buf.width=tall?440:960;buf.height=520;buf.getContext('2d',{alpha:false}).drawImage(im,0,0,buf.width,buf.height);entry.image=buf;entry.ready=true;return true;}artCache.delete(key);return false;})();
+ while(artCache.size>3)artCache.delete(artCache.keys().next().value);return entry;
 }
 const touchLayout=()=>matchMedia('(pointer: coarse)').matches&&Math.min(innerWidth,innerHeight)<820||navigator.maxTouchPoints>0&&innerWidth<1100;
 /* Mobile: the canvas fills the free space; the visible world width (VW) follows the screen shape, height stays 13 rows */
@@ -1741,6 +1735,7 @@ function frame(now){
 }
 
 /* ---------- BOOT ---------- */
+getArt(1,artPortrait());
 (async()=>{
   const m=location.hash.match(/^#d=([A-Za-z0-9_\-]+)/)||location.search.match(/[?&]d=([A-Za-z0-9_\-]+)/);
   const sp=new URLSearchParams(location.search),sid=sheetIdOf(sp.get('sheet')||'');
@@ -1764,5 +1759,5 @@ function frame(now){
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-10 unit picker</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-11 priority background</div></body>
 </html>
