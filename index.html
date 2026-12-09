@@ -1322,7 +1322,9 @@ function smilingCloud(x,y,s,t){
 const worldArt=[["Phong cảnh kẹo ngọt pastel mộng mơ-1.png","Xứ sở kẹo ngọt kỳ diệu-1.png"],["Khu rừng cam tươi sáng bên thác nước-2.png","Phong cảnh rừng cam chanh kỳ ảo-3.png"],["Hẻm Núi Hoàng Hôn Ngọt Ngào-4.png","Hẻm núi hoàng hôn rực rỡ đầy quả mọng-3.png"],["Vương quốc lâu đài giữa mây trời-4.png","Vương quốc mây cầu vồng kỳ ảo-5.png"],["Lâu đài neon giữa tiệc pháo hoa-5.png","Bộ thế giới game pastel đáng yêu-2.png"]].map(paths=>paths.map(path=>{const im=new Image();const raw='https://raw.githubusercontent.com/nguyentrang106/game-on-bai/main/';let attempt=0;const urls=[raw+encodeURIComponent(path), './'+encodeURIComponent(path),raw+encodeURIComponent(path.normalize('NFC'))];im.onerror=()=>{if(++attempt<urls.length)im.src=urls[attempt];};im.src=urls[0];return im;}));
 const touchLayout=()=>matchMedia('(pointer: coarse)').matches&&Math.min(innerWidth,innerHeight)<820||navigator.maxTouchPoints>0&&innerWidth<1100;
 /* Mobile: the canvas fills the free space; the visible world width (VW) follows the screen shape, height stays 13 rows */
+let viewKey='';
 function fitView(){
+ const key=[innerWidth,innerHeight,isFs(),document.body.classList.contains('playing')].join(':');if(key===viewKey)return;viewKey=key;
   const mob=touchLayout();document.body.classList.toggle('mob',mob);const land=innerWidth>innerHeight;document.body.classList.toggle('land',land);document.body.classList.toggle('tl',mob&&(land||isFs()));const full=isFs()||mob&&document.body.classList.contains('playing');document.body.classList.toggle('full',full);
   const box=$('#screenBox');
   if(!full){if(VW!==960||cv.style.height){VW=960;cv.style.width='';cv.style.height='';}return;}
@@ -1549,7 +1551,7 @@ function drawItem(it,t){
 
 function draw(now){
   fitView();
-  const dpr=Math.min(3,Math.max(2,window.devicePixelRatio||1));const rect=cv.getBoundingClientRect();const scale=Math.max(1,dpr*Math.min(rect.width/VW||1,rect.height/VH||1));const bw=Math.round(VW*scale),bh=Math.round(VH*scale);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}c.setTransform(bw/VW,0,0,bh/VH,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  const dpr=Math.min(1.5,window.devicePixelRatio||1);const rect=cv.getBoundingClientRect();const scale=Math.min(1.5,Math.max(0.75,dpr*Math.min(rect.width/VW||1,rect.height/VH||1)));const bw=Math.round(VW*scale),bh=Math.round(VH*scale);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}c.setTransform(bw/VW,0,0,bh/VH,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low';
   const t=now/16.67, L=G?G.L:demo.L, cam=G?G.cam:demo.cam, lvl=G?G.lvl:1;
   const W=WORLDS[(lvl-1)%5];
   drawWorldBG(W,cam,t,L.isBonus);
@@ -1698,7 +1700,7 @@ function drawClearBanner(){
 }
 
 /* ---------- LOOP & HUD ---------- */
-let last=0,acc=0,hudT=0;
+let last=0,acc=0,hudT=0,lastDraw=0;
 function hud(){
   if(!G){$('#hTm').textContent=cfg?mmss(cfg.m*60000):'--:--';return}
   $('#hLv').textContent=WORLDS[G.lvl-1].code;$('#hCo').textContent=G.coins;$('#hOk').textContent=G.ok+'/'+(G.ok+G.bad);
@@ -1715,7 +1717,7 @@ function frame(now){
   if(G&&G.state==='play'){acc+=dt;while(acc>=16.67&&G.state==='play'){step();acc-=16.67}}else acc=0;
   if(!G)demo.cam=(now*0.045)%(demo.L.w*T-VW-180);
   if(G&&G.state!=='end'&&G.state!=='pause'&&Date.now()>=G.endAt)finish(true,false);
-  draw(now);if(now-hudT>120){hud();hudT=now}
+  if(!document.hidden&&now-lastDraw>=(G&&G.state==='play'?32:100)){draw(now);lastDraw=now;}if(now-hudT>120){hud();hudT=now}
 }
 
 /* ---------- BOOT ---------- */
@@ -1742,5 +1744,5 @@ function frame(now){
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-7 terrain</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-8 performance</div></body>
 </html>
