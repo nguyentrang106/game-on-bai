@@ -2,6 +2,9 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Game Ôn Bài – Xứ Sở Kẹo & Cầu Vồng</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -208,7 +211,57 @@ pre{background:var(--field);border:2px solid var(--line);border-radius:12px;padd
 @media(max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .wr{font-size:14.5px;color:var(--mut);max-height:160px;overflow:auto}.wr li{margin:3px 0}
 .status{font-size:14px;font-weight:700;margin:8px 0}
-@media (pointer:coarse) and (orientation:landscape) and (max-height:600px){body.playing{overflow:hidden}body.playing #stage{position:fixed;inset:0;z-index:20;padding:0;background:#18283f}body.playing #stage .console{height:100dvh;padding:3px;border-radius:0;display:flex;flex-direction:column}body.playing #stage .screen{flex:1;min-height:0;border:0}body.playing #stage canvas{width:100%;height:100%;object-fit:contain}body.playing #stage .pad{position:absolute;bottom:8px;left:12px;right:12px;opacity:.78;z-index:2}body.playing #stage .pad .small{display:none}body.playing #stage .hud{padding:2px;gap:4px;font-size:11px}}@media (pointer:coarse){.pad .mv{display:flex}.pad button{touch-action:none;min-height:44px}.screen canvas{touch-action:none}.pad{flex-wrap:wrap}} @media (pointer:coarse) and (orientation:portrait){#stage .console{padding:6px}#stage .hud{flex-wrap:wrap}#stage .screen canvas{width:100%;height:auto;aspect-ratio:960/520}} </style>
+@media (pointer:coarse){.pad .mv{display:flex}.pad button{touch-action:none;min-height:44px}.screen canvas{touch-action:none}.pad{flex-wrap:wrap}}
+.pad .pl,.pad .pr,.pad .ps{display:contents}
+/* ===== Mobile play mode (body.full) ===== */
+body.full{overflow:hidden;overscroll-behavior:none}
+body.full #stage{position:fixed;inset:0;z-index:20;padding:0;margin:0;background:#122338}
+body.full #stage.console{height:100vh;height:100dvh;border-radius:0;border:0;box-shadow:none;margin:0;
+  padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
+  display:flex;flex-direction:column;gap:4px;box-sizing:border-box}
+body.full #stage .hud{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 2px;gap:4px;font-size:11.5px;flex:none}
+body.full #stage .hud::-webkit-scrollbar{display:none}
+body.full #stage .hud .pill{padding:1px 7px;white-space:nowrap;flex:none}
+body.full #stage .hud .ebar{width:56px;height:11px}
+body.full #stage .screen{flex:1;min-height:0;min-width:0;border:0;border-radius:10px;background:#122338;display:flex;align-items:center;justify-content:center}
+body.full #stage .screen canvas{aspect-ratio:auto;border-radius:10px}
+body.full #stage .pad{margin:0;flex:none;flex-wrap:nowrap;align-items:flex-end;justify-content:space-between;gap:8px}
+body.full.mob #stage .pad .keys{display:none}body.full.mob #stage .pad>.sp{display:none}
+body.full #stage .pad .pl{display:flex;gap:10px;align-items:center}
+body.full #stage .pad .pr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+body.full #stage .pad .ps{display:flex;gap:6px}
+body.full #stage .pad .small{min-height:36px;padding:0 10px}
+body.full #stage .pad .mv{width:64px;height:64px;font-size:24px}
+body.full #stage .pad .jump{min-width:80px;height:64px}
+body.full #stage .pad .ans,body.full #stage .pad .fire{min-height:50px}
+/* landscape: controls in side columns so nothing covers the game */
+@media (orientation:portrait){body.full #stage .hud{flex-wrap:wrap;justify-content:center;overflow:visible}body.full #stage .hud>.sp{display:none}}
+/* landscape on phone: touch gestures instead of move/jump buttons; remaining buttons go up into the HUD row */
+  body.full.tl.land #stage.console{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:6px;row-gap:3px}
+  body.full.tl.land #stage .hud{grid-column:1;grid-row:1;min-width:0;align-items:center}
+  body.full.tl.land #stage .screen{grid-column:1/3;grid-row:2}
+  body.full.tl.land #stage .pad{display:contents}
+  body.full.tl.land #stage .pad .pl,body.full.tl.land #stage .pad .jump{display:none}
+  body.full.tl.land #stage .pad .pr{grid-column:2;grid-row:1;flex-wrap:nowrap;gap:4px;align-items:center}
+  body.full.tl.land #stage .pad .ps{gap:4px}
+  body.full.tl.land #stage .pad .pr button{min-height:30px;height:30px;min-width:0;padding:0 9px;font-size:12.5px;border-radius:10px;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+/* portrait + fullscreen on phone: gestures too; move/jump buttons hidden, other buttons in one row */
+body.full.tl:not(.land) #stage .pad .pl,body.full.tl:not(.land) #stage .pad .jump{display:none}
+body.full.tl:not(.land) #stage .pad{justify-content:center}
+body.full.tl:not(.land) #stage .pad .pr{flex-wrap:nowrap;justify-content:center;gap:6px;width:100%}
+body.full.tl:not(.land) #stage .pad .ps{gap:6px}
+body.full.tl:not(.land) #stage .pad .ans,body.full.tl:not(.land) #stage .pad .fire{min-height:44px;padding:0 12px}
+body.full:not(.mob) #stage.console{padding:8px 14px 14px;gap:8px}
+.ghint{position:absolute;inset:0;display:none;pointer-events:none;z-index:3}
+.ghint>div{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14%;color:#fff;font-weight:800;font-size:15px;text-shadow:0 2px 4px rgba(0,0,0,.6);background:rgba(16,38,64,.28);transition:opacity .6s}
+.ghint>div:first-child{left:0;border-right:2px dashed rgba(255,255,255,.55)}
+.ghint>div:last-child{right:0}
+.ghint.fade>div{opacity:0}
+@media (max-width:520px){.ghint>div{font-size:13px;text-align:center;padding:0 8px 14%}}
+.gstick{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);pointer-events:none;display:none;z-index:4}
+.gstick i{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;background:rgba(255,255,255,.75)}
+body.full.tl .ghint:not([hidden]),body.full.tl .gstick.on{display:block}
+</style>
 </head>
 <body>
 
@@ -237,23 +290,25 @@ pre{background:var(--field);border:2px solid var(--line);border-radius:12px;padd
 
       <div class="screen" id="screenBox">
         <canvas id="cv" width="960" height="520"></canvas>
+        <div class="ghint" id="gHint" hidden><div>👆 Giữ &amp; kéo ◀ ▶ để đi</div><div>👆 Chạm để nhảy (giữ = nhảy cao)</div></div>
+        <div class="gstick" id="gStick"><i></i></div>
         <div class="try" id="tryBox">
           <button class="btn" id="tryBtn">🎮 Chơi thử ngay</button>
         </div>
       </div>
 
       <div class="pad">
-        <button class="mv" data-k="l" aria-label="Sang trái">◀</button>
-        <button class="mv" data-k="r" aria-label="Sang phải">▶</button>
+        <div class="pl"><button class="mv" data-k="l" aria-label="Sang trái">◀</button>
+        <button class="mv" data-k="r" aria-label="Sang phải">▶</button></div>
         <span class="keys">← → đi · ↑ / Space nhảy · F bắn kẹo · E trả lời · P tạm dừng</span>
         <span class="sp"></span>
-        <button class="small" id="bFs" title="Toàn màn hình">⛶</button>
+        <div class="pr"><div class="ps"><button class="small" id="bFs" title="Toàn màn hình">⛶</button>
         <button class="small" id="bSnd">🔊</button>
         <button class="small" id="bPause" hidden>⏸</button>
-        <button class="small" id="bStop" hidden>🏁 Nộp</button>
+        <button class="small" id="bStop" hidden>🏁 Nộp</button></div>
         <button class="ans" id="bAns">⚡ Trả lời</button>
         <button class="fire" id="bFire" hidden>🍬 Bắn</button>
-        <button class="jump" data-k="j">Nhảy ⬆</button>
+        <button class="jump" data-k="j">Nhảy ⬆</button></div>
       </div>
     </div>
   </div>
@@ -305,7 +360,7 @@ pre{background:var(--field);border:2px solid var(--line);border-radius:12px;padd
       <input type="text" id="fCheer" value="CỐ LÊN NGUYÊN THẢO ƠI, 10 ĐIỂM TIẾNG ANH, LET'S GO!">
       <label class="f" for="fSheet">Link nhận kết quả (Apps Script /exec)</label>
       <input type="url" id="fSheet" placeholder="https://script.google.com/macros/s/…/exec">
-      <label class="f" for="fBase">Địa chỉ web GitHub Pages của bạn</label>
+      <label class="f" for="fBase" id="lBase">Địa chỉ web GitHub Pages của bạn</label>
       <input type="url" id="fBase" value="https://nguyentrang106.github.io/game-on-bai/">
       <div class="acts">
         <button class="btn" id="bTry">🎮 Chơi thử</button>
@@ -604,6 +659,8 @@ function showInfo(){
 $('#setup').addEventListener('input',showInfo);showInfo();
 
 async function copy(text,btn){try{await navigator.clipboard.writeText(text);const o=btn.textContent;btn.textContent='✓ Đã copy';setTimeout(()=>btn.textContent=o,1400)}catch(e){btn.textContent='Bôi đen để copy'}}
+/* On a real website, student links always point to the page the teacher is on (no stale address) */
+if(/^https?:$/.test(location.protocol)){F.base.value=location.origin+location.pathname;F.base.style.display='none';$('#lBase').style.display='none';}
 const baseURL=()=>{let b=F.base.value.trim()||location.href;return b.split('#')[0].split('?')[0]};
 $('#bLink').addEventListener('click',async()=>{const{cfg}=formCfg();const out=$('#out');out.classList.add('on');
   if(!cfg.q.length){$('#linkOut').value='';$('#linkNote').textContent='Chưa có câu hỏi hợp lệ.';return}
@@ -631,10 +688,26 @@ $('#bCopyLink2').addEventListener('click',e=>{$('#linkOut2').select();copy($('#l
 function beep(f,d,type,v){if(!AC||!sound)return;try{const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,AC.currentTime);gn.gain.setValueAtTime(v||0.04,AC.currentTime);gn.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+d);o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 $('#bSnd').textContent=sound?'🔊':'🔇';
 $('#bSnd').addEventListener('click',()=>{sound=!sound;store.set('qg_snd',sound?'1':'0');$('#bSnd').textContent=sound?'🔊':'🔇'});
-$('#bFs').addEventListener('click',()=>{const el=$('#stage');if(!document.fullscreenElement)el.requestFullscreen&&el.requestFullscreen().catch(()=>{});else document.exitFullscreen&&document.exitFullscreen()});
+/* Fullscreen: whole page (so question dialogs stay visible); iPhone Safari has no API -> CSS fallback */
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const isFs=()=>!!fsEl()||document.body.classList.contains('pfs');
+function syncFsBtn(){const on=isFs();$('#bFs').textContent=on?'🗗':'⛶';$('#bFs').title=on?'Thoát toàn màn hình':'Toàn màn hình';}
+$('#bFs').addEventListener('click',()=>{
+  const d=document.documentElement,b=document.body;
+  if(isFs()){
+    if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    b.classList.remove('pfs');
+  }else{
+    const req=d.requestFullscreen||d.webkitRequestFullscreen;
+    if(req){try{const r=req.call(d,{navigationUI:'hide'});r&&r.catch&&r.catch(()=>b.classList.add('pfs'));}catch(_){b.classList.add('pfs')}}
+    else b.classList.add('pfs');
+  }
+  setTimeout(()=>{syncFsBtn();fitView();if(document.body.classList.contains('tl')&&G&&G.state==='play')showGestureHint();},150);
+});
+['fullscreenchange','webkitfullscreenchange'].forEach(t=>document.addEventListener(t,syncFsBtn));
 
 /* ---------- LEVEL GENERATOR (5 THEMED WORLDS + BONUS ROOM) ---------- */
-const cv=$('#cv'),c=cv.getContext('2d'),VW=960,VH=520,T=40,ROWS=13;
+let VW=960;const cv=$('#cv'),c=cv.getContext('2d'),VH=520,T=40,ROWS=13;
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 // Tile IDs: 1=Ground, 2=Brick, 3=Question(?), 4=UsedBlock, 5=Pipe, 6=SecretVineBlock, 7=BouncyMushroom/Bubble, 8=Bridge(shakes)
@@ -720,7 +793,11 @@ function genBonus(){
 const K={l:false,r:false,j:false,jBuf:0};
 const demo={L:genLevel(1,0),cam:0};
 let color=COLS[0];
-const openM=id=>$(id).classList.add('on'),closeM=id=>$(id).classList.remove('on');
+const openM=id=>{const m=$(id),fe=document.fullscreenElement||document.webkitFullscreenElement;
+  /* if only part of the page is fullscreen, move the dialog inside it so it is visible */
+  if(fe&&fe!==document.documentElement&&fe!==document.body&&!fe.contains(m))fe.appendChild(m);
+  else if(!fe&&m.parentNode!==document.body)document.body.appendChild(m);
+  m.classList.add('on')},closeM=id=>$(id).classList.remove('on');
 
 function openStart(){
   if(!student&&cfgSrc==='form')cfg=formCfg().cfg;
@@ -760,7 +837,7 @@ function start(){
     parts:[],bumps:[],fb:[],fireworks:[],tick:0,
     big:false,fire:false,star:0,shield:false,magnet:0,reviveMode:false
   };
-  document.body.classList.add('playing');closeM('#mStart');$('#tryBox').hidden=true;$('#bStop').hidden=student;$('#bPause').hidden=false;$('#bFire').hidden=true;
+  document.body.classList.add('playing');showGestureHint();closeM('#mStart');$('#tryBox').hidden=true;$('#bStop').hidden=student;$('#bPause').hidden=false;$('#bFire').hidden=true;
   if(innerWidth<760)$('#stage').scrollIntoView({block:'start'});
 }
 $('#sGo').addEventListener('click',start);$('#sName').addEventListener('keydown',e=>{if(e.key==='Enter')start()});
@@ -1158,6 +1235,34 @@ document.querySelectorAll('.pad [data-k]').forEach(b=>{
   b.addEventListener('contextmenu',e=>e.preventDefault());
 });
 
+/* ---------- TOUCH GESTURES (phone, landscape): left half = drag to walk, right half = tap/hold to jump ---------- */
+const gTouch={move:null,jump:null};
+function showGestureHint(){const h=$('#gHint');h.hidden=false;h.classList.remove('fade');clearTimeout(h._t);h._t=setTimeout(()=>{h.classList.add('fade');h._t=setTimeout(()=>h.hidden=true,700)},3500)}
+(()=>{
+  const box=$('#screenBox'),stick=$('#gStick'),knob=stick.firstElementChild,DEAD=14,MAX=44;
+  const active=()=>document.body.classList.contains('tl')&&document.body.classList.contains('playing');
+  const setStick=(x,y,dx)=>{stick.style.left=x+'px';stick.style.top=y+'px';knob.style.transform='translateX('+dx+'px)'};
+  box.addEventListener('pointerdown',e=>{
+    if(!active()||e.pointerType==='mouse')return;
+    e.preventDefault();try{box.setPointerCapture(e.pointerId)}catch(_){}
+    const r=box.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+    if(x<r.width/2){if(gTouch.move)return;gTouch.move={id:e.pointerId,ox:x,oy:y};setStick(x,y,0);stick.classList.add('on');}
+    else{if(gTouch.jump)return;gTouch.jump=e.pointerId;if(!K.j)K.jBuf=8;K.j=true;}
+  });
+  box.addEventListener('pointermove',e=>{
+    const m=gTouch.move;if(!m||m.id!==e.pointerId)return;e.preventDefault();
+    const r=box.getBoundingClientRect();let dx=e.clientX-r.left-m.ox;
+    if(Math.abs(dx)>MAX){m.ox+=dx-Math.sign(dx)*MAX;dx=Math.sign(dx)*MAX;}   // stick follows the finger
+    K.l=dx<-DEAD;K.r=dx>DEAD;setStick(m.ox,m.oy,dx);
+  });
+  const end=e=>{
+    if(gTouch.move&&gTouch.move.id===e.pointerId){gTouch.move=null;K.l=K.r=false;stick.classList.remove('on');}
+    if(gTouch.jump===e.pointerId){gTouch.jump=null;K.j=false;}
+  };
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>box.addEventListener(t,end));
+  box.addEventListener('contextmenu',e=>e.preventDefault());
+})();
+
 /* ---------- ANIMATED DRAWING (SUPER MARIO WONDER / CANDY STYLE) ---------- */
 function rr(x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 
@@ -1175,7 +1280,18 @@ function smilingCloud(x,y,s,t){
 }
 
 const worldArt=[["Phong cảnh kẹo ngọt pastel mộng mơ-1.png","Xứ sở kẹo ngọt kỳ diệu-1.png"],["Khu rừng cam tươi sáng bên thác nước-2.png","Phong cảnh rừng cam chanh kỳ ảo-3.png"],["Hẻm Núi Hoàng Hôn Ngọt Ngào-4.png","Hẻm núi hoàng hôn rực rỡ đầy quả mọng-3.png"],["Vương quốc lâu đài giữa mây trời-4.png","Vương quốc mây cầu vồng kỳ ảo-5.png"],["Lâu đài neon giữa tiệc pháo hoa-5.png"]].map(paths=>paths.map(path=>{const im=new Image();const raw='https://raw.githubusercontent.com/nguyentrang106/game-on-bai/main/';let attempt=0;const urls=[raw+encodeURIComponent(path), './'+encodeURIComponent(path),raw+encodeURIComponent(path.normalize('NFC'))];im.onerror=()=>{if(++attempt<urls.length)im.src=urls[attempt];};im.src=urls[0];return im;}));
-const touchLayout=()=>matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100;
+const touchLayout=()=>matchMedia('(pointer: coarse)').matches&&Math.min(innerWidth,innerHeight)<820||navigator.maxTouchPoints>0&&innerWidth<1100;
+/* Mobile: the canvas fills the free space; the visible world width (VW) follows the screen shape, height stays 13 rows */
+function fitView(){
+  const mob=touchLayout();document.body.classList.toggle('mob',mob);const land=innerWidth>innerHeight;document.body.classList.toggle('land',land);document.body.classList.toggle('tl',mob&&(land||isFs()));const full=isFs()||mob&&document.body.classList.contains('playing');document.body.classList.toggle('full',full);
+  const box=$('#screenBox');
+  if(!full){if(VW!==960||cv.style.height){VW=960;cv.style.width='';cv.style.height='';}return;}
+  const bw=box.clientWidth,bh=box.clientHeight;if(!bw||!bh)return;
+  VW=Math.round(Math.max(bh>bw?440:520,Math.min(1400,VH*bw/bh)));
+  const h=Math.min(bh,bw*VH/VW),w=h*VW/VH,ws=Math.floor(w)+'px',hs=Math.floor(h)+'px';
+  if(cv.style.width!==ws)cv.style.width=ws;if(cv.style.height!==hs)cv.style.height=hs;
+}
+const touchLayoutOld=()=>matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100;
 function drawWorldBG(W,cam,t,isBonus){
   const portrait=touchLayout()&&innerHeight>innerWidth;
   const loaded=(worldArt[W.id-1]||[]).filter(im=>im.complete&&im.naturalWidth>0);
@@ -1392,6 +1508,7 @@ function drawItem(it,t){
 }
 
 function draw(now){
+  fitView();
   const dpr=Math.min(3,Math.max(2,window.devicePixelRatio||1));const rect=cv.getBoundingClientRect();const scale=Math.max(1,dpr*Math.min(rect.width/VW||1,rect.height/VH||1));const bw=Math.round(VW*scale),bh=Math.round(VH*scale);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}c.setTransform(bw/VW,0,0,bh/VH,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
   const t=now/16.67, L=G?G.L:demo.L, cam=G?G.cam:demo.cam, lvl=G?G.lvl:1;
   const W=WORLDS[(lvl-1)%5];
@@ -1507,13 +1624,37 @@ function draw(now){
   c.fillText(L.isBonus?'Vườn Kẹo Bông trên mây':W.name,VW-202,49);
   c.restore();
 
-  if(G&&G.state==='clear'){
-    c.fillStyle='rgba(16,38,64,.68)';c.fillRect(0,VH/2-74,VW,148);
-    c.fillStyle='#fff';c.font='800 44px "Baloo 2",sans-serif';c.textAlign='center';
-    c.fillText(G.lvl===5?'🏆 ĐÁNH BẠI BOSS! +1500':'🎉 Qua Màn '+G.lvl+'! +500',VW/2,VH/2);
-    c.font='600 20px "Baloo 2",sans-serif';c.fillStyle='#ffe066';
-    c.fillText(G.tip||'Chuẩn bị sang thế giới tiếp theo!',VW/2,VH/2+40);
+  if(G&&G.state==='clear')drawClearBanner();
+}
+/* word-wrap text to a max width (canvas units) */
+function wrapLines(txt,maxW){
+  const out=[];let line='';
+  for(const w of String(txt).split(/\s+/)){
+    const tryL=line?line+' '+w:w;
+    if(c.measureText(tryL).width<=maxW||!line)line=tryL;else{out.push(line);line=w;}
   }
+  if(line)out.push(line);return out;
+}
+/* "Level clear" banner: title shrinks to fit, tip wraps onto several lines, band grows to fit */
+function drawClearBanner(){
+  const k=VW/Math.max(1,cv.clientWidth||VW);          // canvas units per CSS pixel
+  const pad=Math.max(16,VW*.04),maxW=VW-pad*2,F='"Baloo 2",sans-serif';
+  const title=G.lvl===5?'🏆 ĐÁNH BẠI BOSS! +1500':'🎉 Qua Màn '+G.lvl+'! +500';
+  let tPx=Math.round(Math.min(48,Math.max(30,26*k)));
+  c.font='800 '+tPx+'px '+F;
+  while(tPx>18&&c.measureText(title).width>maxW){tPx-=2;c.font='800 '+tPx+'px '+F;}
+  let sPx=Math.round(Math.min(30,Math.max(19,16*k)));
+  c.font='600 '+sPx+'px '+F;
+  let lines=wrapLines(G.tip||'Chuẩn bị sang thế giới tiếp theo!',maxW);
+  while(lines.length>5&&sPx>14){sPx--;c.font='600 '+sPx+'px '+F;lines=wrapLines(G.tip||'',maxW);}
+  const lh=Math.round(sPx*1.3),gap=Math.round(tPx*.45);
+  const h=Math.min(VH-20,pad*1.2+tPx+gap+lines.length*lh+pad*.8),y0=(VH-h)/2;
+  c.fillStyle='rgba(16,38,64,.78)';c.fillRect(0,y0,VW,h);
+  c.textAlign='center';c.textBaseline='top';
+  c.fillStyle='#fff';c.font='800 '+tPx+'px '+F;c.fillText(title,VW/2,y0+pad*.9);
+  c.fillStyle='#ffe066';c.font='600 '+sPx+'px '+F;
+  lines.forEach((l,i)=>c.fillText(l,VW/2,y0+pad*.9+tPx+gap+i*lh));
+  c.textBaseline='alphabetic';
 }
 
 /* ---------- LOOP & HUD ---------- */
@@ -1561,5 +1702,5 @@ function frame(now){
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none">PNG build 20261209-2</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-6</div></body>
 </html>
