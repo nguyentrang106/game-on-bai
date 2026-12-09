@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Game Ôn Bài – Xứ Sở Kẹo & Cầu Vồng</title>
+<script>window.firstArt=new Image();window.firstArt.fetchPriority='high';window.firstArt.src=["./Phong%20ca%CC%89nh%20ke%CC%A3o%20ngo%CC%A3t%20pastel%20mo%CC%A3%CC%82ng%20mo%CC%9B-1.png","./Xu%CC%9B%CC%81%20so%CC%9B%CC%89%20ke%CC%A3o%20ngo%CC%A3t%20ky%CC%80%20die%CC%A3%CC%82u-1.png"][matchMedia('(pointer: coarse)').matches&&innerHeight>innerWidth?1:0];</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -1330,8 +1331,8 @@ function getArt(lvl,tall){
  const key=lvl+':'+tall;if(artCache.has(key))return artCache.get(key);
  const paths=worldArt[lvl-1]||[],entry={image:null,ready:false};artCache.set(key,entry);
  const ordered=tall?[...paths].reverse():paths;
- const load=path=>new Promise(resolve=>{const im=new Image();im.fetchPriority=lvl===1?'high':'auto';im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src='./'+encodeURIComponent(path);});
- entry.promise=(async()=>{for(const path of ordered){const im=await load(path);if(!im)continue;if((im.width<im.height)!==tall&&path!==ordered[ordered.length-1])continue;const buf=document.createElement('canvas');buf.width=tall?440:960;buf.height=520;buf.getContext('2d',{alpha:false}).drawImage(im,0,0,buf.width,buf.height);entry.image=buf;entry.ready=true;return true;}artCache.delete(key);return false;})();
+ const load=path=>new Promise(resolve=>{const url='./'+encodeURIComponent(path);const early=window.firstArt;const im=early&&early.src===new URL(url,location.href).href?early:new Image();im.fetchPriority=lvl===1?'high':'auto';if(im.complete&&im.naturalWidth){resolve(im);return;}im.onload=()=>resolve(im);im.onerror=()=>resolve(null);if(im!==early)im.src=url;else if(im.complete&&!im.naturalWidth)resolve(null);});
+ entry.promise=(async()=>{for(const path of ordered){const im=await load(path);if(!im)continue;if((im.width<im.height)!==tall&&path!==ordered[ordered.length-1])continue;const buf=document.createElement('canvas');buf.width=tall?440:960;buf.height=520;buf.getContext('2d',{alpha:false}).drawImage(im,0,0,buf.width,buf.height);entry.image=buf;entry.ready=true;if(lvl===1)window.firstArt=null;return true;}artCache.delete(key);return false;})();
  while(artCache.size>3)artCache.delete(artCache.keys().next().value);return entry;
 }
 const touchLayout=()=>matchMedia('(pointer: coarse)').matches&&Math.min(innerWidth,innerHeight)<820||navigator.maxTouchPoints>0&&innerWidth<1100;
@@ -1354,7 +1355,7 @@ function drawWorldBG(W,cam,t,isBonus){
   if(!isBonus){
     c.fillStyle=W.sky[0];c.fillRect(0,0,VW,VH);
     if(art&&L.art){const w=L.art.pw;for(let n=Math.floor(cam/w);n<=Math.floor((cam+VW)/w);n++){c.save();c.translate(n*w-cam+(n%2?w:0),0);c.scale(n%2?-1:1,1);c.drawImage(art,0,0,w,VH);c.restore();}}
-    else {c.fillStyle='#ffffff';c.font='bold 18px sans-serif';c.textAlign='center';c.fillText('PNG background: đang tải hoặc lỗi ảnh',VW/2,VH/2);}
+    else {c.fillStyle='#fff0f6';c.fillRect(0,0,VW,VH);}
     return;
   }
   if(isBonus){
@@ -1759,5 +1760,5 @@ getArt(1,artPortrait());
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-11 priority background</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261209-12 early preload</div></body>
 </html>
