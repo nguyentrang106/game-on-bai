@@ -352,7 +352,7 @@ body.full.tl .ghint:not([hidden]),body.full.tl .gstick.on{display:block}
           <select id="fHp"><option>3</option><option selected>5</option><option>7</option></select>
         </div>
       </div>
-      <label class="f">Độ khó (tốc độ tụt năng lượng)</label>
+      <label class="f">Nhịp độ học tập</label><div class="row2"><div><label class="f" for="fFree">Chơi tự do (giây)</label><input id="fFree" type="number" min="0" max="120" value="20"></div><div><label class="f" for="fGap">Khoảng cách câu hỏi (giây)</label><input id="fGap" type="number" min="5" max="120" value="15"></div></div><label class="f" for="fNeed">Số câu đúng mỗi màn</label><input id="fNeed" type="number" min="1" max="30" value="5"><p class="note">Link nhập tay dùng các giá trị trên. Link Google Sheet dùng ba mục tương ứng trong tab Cài đặt; mặc định 20, 15, 5.</p><label class="f">Độ khó (tốc độ tụt năng lượng)</label>
       <div class="seg">
         <label><input type="radio" name="dif" value="0" checked><span>Dễ</span></label>
         <label><input type="radio" name="dif" value="1"><span>Vừa</span></label>
@@ -628,7 +628,7 @@ async function loadSheet(id,bai){
   const num=(k,d,lo,hi)=>{const v=parseInt(m[k],10);return v>=lo&&v<=hi?v:d};
   const dk=(m['độ khó']||'').toLowerCase();
   return{cfg:{t:name,n:m['tên giáo viên']||'',c:m['lời cổ vũ']||'',m:num('thời gian (phút)',10,1,60),e:num('năng lượng mỗi câu đúng',50,10,200),x:num('bình năng lượng',300,100,1000),
-    hp:num('số tim',5,1,10),d:dk.startsWith('kh')?2:(dk.startsWith('v')?1:0),s:m['link nhận kết quả']||'',q:qs},errs,name,units}}
+    hp:num('số tim',5,1,10),d:dk.startsWith('kh')?2:(dk.startsWith('v')?1:0),s:m['link nhận kết quả']||'',free:num('chơi tự do (giây)',20,0,120),gap:num('khoảng cách câu hỏi (giây)',15,5,120),need:num('số câu đúng mỗi màn',5,1,30),q:qs},errs,name,units}}
 
 /* ---------- LINK ENCODING ---------- */
 const b64u=b=>{let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -647,11 +647,14 @@ F.sheet.value=store.get('qg2_s','');F.cheer.value=store.get('qg2_c',F.cheer.valu
 for(const k of['min','gain','max','hp']){const v=store.get('qg2_'+k,null);if(v)F[k].value=v}
 const dv=store.get('qg2_d','0');const dr=document.querySelector(`input[name=dif][value="${dv}"]`);if(dr)dr.checked=true;
 
+const paceNum=(v,d,min,max)=>{const n=Number(v);return v!==''&&v!=null&&Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n))):d;};
+for(const [id,def] of [['fFree',20],['fGap',15],['fNeed',5]]){$('#'+id).value=store.get('qg_'+id,String(def));}
 function formCfg(){
   const {qs,errs}=parse(F.q.value);
-  return{cfg:{t:F.title.value.trim()||'Xứ Sở Kẹo & Cầu Vồng',n:F.teacher.value.trim(),c:F.cheer.value.trim(),m:+F.min.value,e:+F.gain.value,x:+F.max.value,hp:+F.hp.value,d:+document.querySelector('input[name=dif]:checked').value,s:F.sheet.value.trim(),q:qs},errs}
+  return{cfg:{t:F.title.value.trim()||'Xứ Sở Kẹo & Cầu Vồng',n:F.teacher.value.trim(),c:F.cheer.value.trim(),m:+F.min.value,e:+F.gain.value,x:+F.max.value,hp:+F.hp.value,d:+document.querySelector('input[name=dif]:checked').value,s:F.sheet.value.trim(),free:paceNum($('#fFree').value,20,0,120),gap:paceNum($('#fGap').value,15,5,120),need:paceNum($('#fNeed').value,5,1,30),q:qs},errs}
 }
 function showInfo(){
+  for(const id of ['fFree','fGap','fNeed'])store.set('qg_'+id,$('#'+id).value);
   const{cfg,errs}=formCfg();const el=$('#qInfo');
   el.className='qinfo '+(errs.length||!cfg.q.length?'bad':'good');
   el.innerHTML=`Đọc được ${cfg.q.length} câu hỏi`+(errs.length?` · ${errs.length} câu cần sửa<ul>${errs.slice(0,5).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:' ✓');
@@ -884,7 +887,7 @@ async function start(){
     p:newPlayer(false),cam:0,en:cfg.x,hp:cfg.hp||5,maxHp:cfg.hp||5,
     coins:0,score:0,ok:0,bad:0,streak:0,wrong:[],
     queues:buildQueues(cfg.q),doneSet:new Set(),
-    state:'play',t0:Date.now(),endAt:Date.now()+cfg.m*60000,paused:0,
+    stageOk:0,nextQuiz:paceNum(cfg.free,20,0,120)*60,state:'play',t0:Date.now(),endAt:Date.now()+cfg.m*60000,paused:0,
     parts:[],bumps:[],fb:[],fireworks:[],tick:0,
     big:false,fire:false,star:0,shield:false,magnet:0,reviveMode:false
   };
@@ -979,7 +982,7 @@ function spawnFirework(x,y){
 }
 
 function step(){
-  const L=G.L,p=G.p;G.tick++;
+  const L=G.L,p=G.p;G.tick++;if(!L.isBonus&&G.tick>=G.nextQuiz){askQ(false);return;}
   const mult=G.streak>=8?2:1;
   // Ambient fireworks in Stage 5
   if(G.lvl===5 && !L.isBonus && G.tick%45===0) spawnFirework(G.cam+120+Math.random()*(VW-240),60+Math.random()*140);
@@ -1130,9 +1133,10 @@ function step(){
   // Goal check
   if(L.isBonus && p.x>L.fx*T){exitBonus();return}
   if(!L.isBonus && G.lvl<5 && p.x>L.fx*T){
+    if(G.state!=='play')return;if(G.stageOk<paceNum(cfg.need,5,1,30)){p.x=L.fx*T-2;p.vx=0;askQ(false);return;}
     G.state='clear';G.transitionAt=performance.now();G.score+=500;G.tip=TIPS[Math.floor(Math.random()*TIPS.length)];G.fb=[];
     [660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,0.14,'triangle'),i*110));
-    const current=G;setTimeout(async()=>{if(G!==current||G.state!=='clear')return;const next=G.lvl+1;const t=Date.now();let ready=await getArt(worldId(next),artPortrait()).promise;if(!ready)ready=await getArt(worldId(next),artPortrait()).promise;if(G!==current||G.state!=='clear')return;G.endAt+=Date.now()-t;G.lvl=next;G.L=genLevel(next,cfg.d);G.p=newPlayer(G.big,G.L);G.cam=0;G.parts=[];G.state='play';if(next<5)getArt(worldId(next+1),G.L.art.tall);},2200);
+    const current=G;setTimeout(async()=>{if(G!==current||G.state!=='clear')return;const next=G.lvl+1;const t=Date.now();let ready=await getArt(worldId(next),artPortrait()).promise;if(!ready)ready=await getArt(worldId(next),artPortrait()).promise;if(G!==current||G.state!=='clear')return;G.endAt+=Date.now()-t;G.lvl=next;G.stageOk=0;G.nextQuiz=G.tick+paceNum(cfg.gap,15,5,120)*60;G.L=genLevel(next,cfg.d);G.p=newPlayer(G.big,G.L);G.cam=0;G.parts=[];G.state='play';if(next<5)getArt(worldId(next+1),G.L.art.tall);},2200);
   }
 }
 
@@ -1140,6 +1144,7 @@ function damageBoss(dmg,quiz=false){
   const B=G.L.boss;if(!B||B.dead||(!quiz&&B.inv>0))return;
   B.hp-=dmg;B.inv=35;beep(260,0.15,'sawtooth');spawnFirework(B.x+B.w/2,B.y+24);
   G.parts.push({x:B.x+B.w/2,y:B.y-12,vx:0,vy:-1.2,life:45,k:'txt',s:'-'+dmg+' 💥',c:'#FEE440'});
+  if(B.hp<=0&&G.stageOk<paceNum(cfg.need,5,1,30)){B.hp=1;return;}
   if(B.hp<=0){
     B.dead=1;G.score+=1500;G.state='clear';
     for(let i=0;i<6;i++)setTimeout(()=>spawnFirework(G.cam+180+Math.random()*600,80+Math.random()*180),i*220);
@@ -1165,7 +1170,7 @@ function pickNextQuestionIndex(){
 
 function askQ(forced){
   if(!G||G.state!=='play')return;
-  G.state='q';K.l=K.r=K.j=false;
+  G.state='q';G.nextQuiz=G.tick+paceNum(cfg.gap,15,5,120)*60;K.l=K.r=K.j=false;
   const picked=pickNextQuestionIndex();
   const Q=cfg.q[picked.idx];
   G.curQ={Q, idx:picked.idx, st:picked.st};G.answered=false;
@@ -1185,7 +1190,7 @@ function pickAns(btn){
   const fb=$('#qFb');fb.hidden=false;fb.className='fb'+(ok?'':' bad');
 
   if(ok){
-    G.ok++;G.streak++;G.doneSet.add(idx);
+    G.ok++;G.stageOk++;G.streak++;G.doneSet.add(idx);
     G.en=Math.min(cfg.x,G.en+cfg.e);
     G.score+=100*(G.streak>=8?2:1);
     let bonusTxt='';
@@ -1729,7 +1734,7 @@ function drawClearBanner(){
 let last=0,acc=0,hudT=0,lastDraw=0;
 function hud(){
   if(!G){$('#hTm').textContent=cfg?mmss(cfg.m*60000):'--:--';return}
-  $('#hLv').textContent=WORLDS[worldId(G.lvl)-1].code;$('#hCo').textContent=G.coins;$('#hOk').textContent=G.ok+'/'+(G.ok+G.bad);
+  $('#hLv').textContent='Màn '+G.lvl+'/5 · ✓ '+G.stageOk+'/'+paceNum(cfg.need,5,1,30);$('#hCo').textContent=G.coins;$('#hOk').textContent=G.ok+'/'+(G.ok+G.bad);
   $('#hSc').textContent=G.score;$('#hHp').textContent=G.hp;$('#hSt').textContent=G.streak;
   $('#hEnTxt').textContent=Math.ceil(G.en);
   $('#hTm').textContent=mmss(G.endAt-(G.state==='pause'?G.pausedAt:Date.now()));
@@ -1771,5 +1776,5 @@ getArt(worldId(1),artPortrait());
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261210-17 next world preload</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261210-18 learning pace</div></body>
 </html>
