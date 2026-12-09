@@ -686,7 +686,7 @@ $('#bSheetTry').addEventListener('click',async()=>{const info=$('#sheetInfo'),id
   catch(e){info.className='qinfo bad';info.textContent=e.message}});
 $('#bSheetLink').addEventListener('click',()=>{const id=sheetIdOf(fSid.value),out=$('#out2');out.classList.add('on');
   if(!id){$('#linkOut2').value='';$('#linkNote2').textContent='Link Google Sheet chưa đúng.';return}
-  const bai=fBai.value.trim(),link=baseURL()+'?sheet='+id+(bai?'&bai='+encodeURIComponent(bai):'');$('#linkOut2').value=link;
+  const bai=fBai.value.trim(),link=baseURL()+'?sheet='+id+'&practice=0'+(bai?'&bai='+encodeURIComponent(bai):'');$('#linkOut2').value=link;
   $('#linkNote2').textContent=bai?`Link luôn mở tab “${bai}”.`:'Link tự động mở theo ô “Bài đang giao” trong Sheet.'});
 $('#bOpenPractice').addEventListener('click',()=>{const id=sheetIdOf(fSid.value);if(!id){$('#sheetInfo').textContent='Link Google Sheet chưa đúng.';return;}window.open(baseURL()+'?sheet='+id+'&practice=1','_blank','noopener');});
 $('#bUnitLink').addEventListener('click',()=>{const id=sheetIdOf(fSid.value);$('#out2').classList.add('on');$('#linkOut2').value=id?baseURL()+'?sheet='+id+'&practice=1':'';$('#linkNote2').textContent=id?'Học sinh tự chọn Unit từ mục Danh sách Unit trong tab Cài đặt (tên tab, cách nhau bằng dấu phẩy).':'Link Google Sheet chưa đúng.';});
@@ -1761,7 +1761,7 @@ getArt(worldId(1),artPortrait());
     $('#setup').hidden=true;$('#guide').hidden=true;$('#tryBox').hidden=true;
     $('#gTitle').textContent='⏳ Đang tải bài…';$('#gSub').textContent='Chờ một chút nhé.';
     requestAnimationFrame(frame);
-    try{const r=await loadSheet(sid,sp.get('bai')||'');cfg=r.cfg;if(!cfg.q.length)throw new Error('Bài chưa có câu hỏi hợp lệ.');if(sp.get('practice')==='1'){const sel=$('#unitSelect');$('#unitPicker').hidden=false;for(const name of [...new Set([r.name,...r.units])]){const opt=document.createElement('option');opt.value=name;opt.textContent=name;sel.append(opt);}sel.value=r.name;sel.onchange=async()=>{sel.disabled=true;$('#sGo').disabled=true;$('#unitStatus').textContent='Đang tải câu hỏi…';try{const next=await loadSheet(sid,sel.value);if(!next.cfg.q.length)throw Error('Unit chưa có câu hỏi.');const typedName=$('#sName').value;cfg=next.cfg;$('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent='5 Màn chơi · '+cfg.m+' phút · '+cfg.q.length+' câu hỏi';document.title=cfg.t;openStart();$('#sName').value=typedName;$('#unitStatus').textContent='';}catch(e){sel.value=cfg.t;$('#unitStatus').textContent=e.message;$('#sGo').disabled=!cfg.q.length;}finally{sel.disabled=false;}};}}
+    try{const r=await loadSheet(sid,sp.get('bai')||'');cfg=r.cfg;if(!cfg.q.length)throw new Error('Bài chưa có câu hỏi hợp lệ.');if(sp.get('practice')==='1'||(!sp.has('bai')&&sp.get('practice')!=='0')){const sel=$('#unitSelect');$('#unitPicker').hidden=false;sel.replaceChildren();for(const name of [...new Set([...r.units,r.name])]){const opt=document.createElement('option');opt.value=name;opt.textContent=name;sel.append(opt);}sel.value=r.name;sel.onchange=async()=>{sel.disabled=true;$('#sGo').disabled=true;$('#unitStatus').textContent='Đang tải câu hỏi…';try{const next=await loadSheet(sid,sel.value);if(!next.cfg.q.length)throw Error('Unit chưa có câu hỏi.');const typedName=$('#sName').value;cfg=next.cfg;$('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent='5 Màn chơi · '+cfg.m+' phút · '+cfg.q.length+' câu hỏi';document.title=cfg.t;openStart();$('#sName').value=typedName;$('#unitStatus').textContent='';}catch(e){sel.value=cfg.t;$('#unitStatus').textContent=e.message;$('#sGo').disabled=!cfg.q.length;}finally{sel.disabled=false;}};}}
     catch(e){$('#gTitle').textContent='Chưa mở được bài';$('#gSub').textContent=e.message;return}
     $('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent=`5 Màn chơi · ${cfg.m} phút · ${cfg.q.length} câu hỏi`;
     document.title=cfg.t;openStart();return;
@@ -1776,5 +1776,5 @@ getArt(worldId(1),artPortrait());
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261210-18 learning pace</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261210-19 restore unit picker</div></body>
 </html>
