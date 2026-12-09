@@ -6,7 +6,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Game Ôn Bài – Xứ Sở Kẹo & Cầu Vồng</title>
+<title>Game ôn bài cho Nguyên Thảo</title>
+<meta property="og:title" content="Game ôn bài cho Nguyên Thảo">
+<meta property="og:description" content="Chọn Unit, khám phá 5 thế giới và ôn tập tiếng Anh cùng Nguyên Thảo!">
+<meta name="description" content="Game ôn bài cho Nguyên Thảo – luyện tập tiếng Anh qua 5 màn chơi.">
 <script>window.mobileWorldOrder=(navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches)&&Math.min(innerWidth,innerHeight)<820;window.firstArt=new Image();window.firstArt.fetchPriority='high';window.firstArt.src=(window.mobileWorldOrder?["./He%CC%89m%20Nu%CC%81i%20Hoa%CC%80ng%20Ho%CC%82n%20Ngo%CC%A3t%20Nga%CC%80o-4.png","./He%CC%89m%20nu%CC%81i%20hoa%CC%80ng%20ho%CC%82n%20ru%CC%9B%CC%A3c%20ro%CC%9B%CC%83%20%C4%91a%CC%82%CC%80y%20qua%CC%89%20mo%CC%A3ng-3.png"]:["./Phong%20ca%CC%89nh%20ke%CC%A3o%20ngo%CC%A3t%20pastel%20mo%CC%A3%CC%82ng%20mo%CC%9B-1.png","./Xu%CC%9B%CC%81%20so%CC%9B%CC%89%20ke%CC%A3o%20ngo%CC%A3t%20ky%CC%80%20die%CC%A3%CC%82u-1.png"])[matchMedia('(pointer: coarse)').matches&&innerHeight>innerWidth?1:0];</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1762,20 +1765,20 @@ getArt(worldId(1),artPortrait());
     $('#setup').hidden=true;$('#guide').hidden=true;$('#tryBox').hidden=true;
     $('#gTitle').textContent='⏳ Đang tải bài…';$('#gSub').textContent='Chờ một chút nhé.';
     requestAnimationFrame(frame);
-    try{const r=await loadSheet(sid,sp.get('bai')||'');cfg=linkPace(r.cfg,sp);if(!cfg.q.length)throw new Error('Bài chưa có câu hỏi hợp lệ.');if(sp.get('practice')==='1'||(!sp.has('bai')&&sp.get('practice')!=='0')){const sel=$('#unitSelect');$('#unitPicker').hidden=false;sel.replaceChildren();for(const name of [...new Set([...r.units,r.name])]){const opt=document.createElement('option');opt.value=name;opt.textContent=name;sel.append(opt);}sel.value=r.name;sel.onchange=async()=>{sel.disabled=true;$('#sGo').disabled=true;$('#unitStatus').textContent='Đang tải câu hỏi…';try{const next=await loadSheet(sid,sel.value);if(!next.cfg.q.length)throw Error('Unit chưa có câu hỏi.');const typedName=$('#sName').value;cfg=linkPace(next.cfg,sp);$('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent='5 Màn chơi · '+cfg.m+' phút · '+cfg.q.length+' câu hỏi';document.title=cfg.t;openStart();$('#sName').value=typedName;$('#unitStatus').textContent='';}catch(e){sel.value=cfg.t;$('#unitStatus').textContent=e.message;$('#sGo').disabled=!cfg.q.length;}finally{sel.disabled=false;}};}}
+    try{const r=await loadSheet(sid,sp.get('bai')||'');cfg=linkPace(r.cfg,sp);if(!cfg.q.length)throw new Error('Bài chưa có câu hỏi hợp lệ.');if(sp.get('practice')==='1'||(!sp.has('bai')&&sp.get('practice')!=='0')){const sel=$('#unitSelect');$('#unitPicker').hidden=false;sel.replaceChildren();for(const name of [...new Set([...r.units,r.name])]){const opt=document.createElement('option');opt.value=name;opt.textContent=name;sel.append(opt);}sel.value=r.name;sel.onchange=async()=>{sel.disabled=true;$('#sGo').disabled=true;$('#unitStatus').textContent='Đang tải câu hỏi…';try{const next=await loadSheet(sid,sel.value);if(!next.cfg.q.length)throw Error('Unit chưa có câu hỏi.');const typedName=$('#sName').value;cfg=linkPace(next.cfg,sp);$('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent='5 Màn chơi · '+cfg.m+' phút · '+cfg.q.length+' câu hỏi';document.title='Game ôn bài cho Nguyên Thảo';openStart();$('#sName').value=typedName;$('#unitStatus').textContent='';}catch(e){sel.value=cfg.t;$('#unitStatus').textContent=e.message;$('#sGo').disabled=!cfg.q.length;}finally{sel.disabled=false;}};}}
     catch(e){$('#gTitle').textContent='Chưa mở được bài';$('#gSub').textContent=e.message;return}
     $('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent=`5 Màn chơi · ${cfg.m} phút · ${cfg.q.length} câu hỏi`;
-    document.title=cfg.t;openStart();return;
+    document.title='Game ôn bài cho Nguyên Thảo';openStart();return;
   }
   if(m){try{cfg=await decode(m[1]);student=true}catch(e){cfg=null}}
   if(student){
     document.body.classList.add('student-mode');$('#setup').hidden=true;$('#guide').hidden=true;$('#tryBox').hidden=true;
     $('#gTitle').textContent='🍬 '+cfg.t;$('#gSub').textContent=`5 Màn chơi · ${cfg.m} phút · ${cfg.q.length} câu hỏi`;
-    document.title=cfg.t;openStart();
+    document.title='Game ôn bài cho Nguyên Thảo';openStart();
   } else {cfg=formCfg().cfg}
   requestAnimationFrame(frame);
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261210-21 teacher student sync</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261210-22 link title</div></body>
 </html>
