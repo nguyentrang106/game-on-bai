@@ -457,7 +457,7 @@ body.full.tl .ghint:not([hidden]),body.full.tl .gstick.on{display:block}
       <li><b>Món quà bí mật:</b> Húc hộp <b>?</b> để nhận <b>Súng Kẹo Pháo Hoa (F)</b>, Nấm Khổng Lồ, Sao Cầu Vồng, Khiên Bong Bóng, Nam Châm Xu và <b>Dây Leo lên Vườn Kẹo Bông</b>!</li>
       <li><b>Chuỗi Streak 🔥:</b> Trả lời đúng liên tiếp 3 câu nhận Nam châm, 5 câu nhận Khiên, 8 câu nhân đôi điểm!</li>
       <li id="sTime"></li>
-      <li id="sPace"></li><li>🎁 Đúng liên tiếp để nhận vật phẩm; đủ câu đúng để mở cổng. Sai không mất điểm kiến thức, được ôn lại.</li><li class="cheer" id="sCheer"></li>
+      <li id="sPace"></li><li>🎁 Đúng liên tiếp để nhận vật phẩm; đủ câu đúng để mở cổng. Sai không mất điểm kiến thức, nhưng phải làm thêm 3 câu; sai tiếp cộng thêm 3 câu.</li><li class="cheer" id="sCheer"></li>
     </ul>
     <p id="mobilePlayNote" hidden style="background:#e6f5ff;border:1px solid #a7d8f5;border-radius:12px;padding:12px;color:#16476b;font-weight:700">📱 Để chơi tốt nhất, hãy nhấn nút ⛶ Mở rộng màn hình trước khi bắt đầu. <button type="button" class="btn cyan" id="sExpand">⛶ Mở rộng màn hình</button></p><div class="acts">
       <div id="unitPicker" hidden style="width:100%"><label for="unitSelect" style="font-weight:700">📚 Chọn Unit ôn tập</label><select id="unitSelect" style="width:100%;padding:12px;border-radius:12px;font:inherit"></select><p id="unitStatus" aria-live="polite"></p></div><button class="btn" id="sGo">🚀 Bắt đầu chơi</button>
@@ -891,7 +891,7 @@ async function start(){
     p:newPlayer(false),cam:0,en:cfg.x,hp:cfg.hp||5,maxHp:cfg.hp||5,
     coins:0,score:0,ok:0,bad:0,streak:0,wrong:[],
     queues:buildQueues(cfg.q),doneSet:new Set(),
-    stageOk:0,stageBad:0,stageHits:0,bestStreak:0,medals:[],nextQuiz:paceNum(cfg.free,11,0,120)*60,state:'play',t0:Date.now(),endAt:Date.now()+cfg.m*60000,paused:0,
+    extraDue:0,stageOk:0,stageBad:0,stageHits:0,bestStreak:0,medals:[],nextQuiz:paceNum(cfg.free,11,0,120)*60,state:'play',t0:Date.now(),endAt:Date.now()+cfg.m*60000,paused:0,
     parts:[],bumps:[],fb:[],fireworks:[],tick:0,
     big:false,fire:false,star:0,shield:false,magnet:0,reviveMode:false
   };
@@ -1149,7 +1149,7 @@ function damageBoss(dmg,quiz=false){
   const B=G.L.boss;if(!B||B.dead||(!quiz&&B.inv>0))return;
   B.hp-=dmg;B.inv=35;beep(260,0.15,'sawtooth');spawnFirework(B.x+B.w/2,B.y+24);
   G.parts.push({x:B.x+B.w/2,y:B.y-12,vx:0,vy:-1.2,life:45,k:'txt',s:'-'+dmg+' 💥',c:'#FEE440'});
-  if(B.hp<=0&&G.stageOk<paceNum(cfg.need,5,1,30)){B.hp=1;return;}
+  if(B.hp<=0&&(G.extraDue>0||G.stageOk<paceNum(cfg.need,5,1,30))){B.hp=1;return;}
   if(B.hp<=0){
     closeM('#mQ');B.dead=1;rewardStage();G.score+=1500;G.state='clear';
     for(let i=0;i<6;i++)setTimeout(()=>spawnFirework(G.cam+180+Math.random()*600,80+Math.random()*180),i*220);
@@ -1191,6 +1191,7 @@ function askQ(forced){
 function pickAns(btn){
   if(G.answered)return;G.answered=true;
   const {Q,idx,st}=G.curQ, oi=+btn.dataset.i, ok=oi===Q.a;
+  G.extraDue=Math.max(0,G.extraDue-1)+(ok?0:3);
   $('#qOpts').querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(+b.dataset.i===Q.a)b.classList.add('ok')});
   const fb=$('#qFb');fb.hidden=false;fb.className='fb'+(ok?'':' bad');
 
@@ -1223,14 +1224,15 @@ function pickAns(btn){
   fb.insertAdjacentHTML('beforeend',`<div class="exp">🔑 Tiến độ màn: ${G.stageOk}/${paceNum(cfg.need,5,1,30)} câu đúng${G.stageOk>=paceNum(cfg.need,5,1,30)?' · Đã mở khóa!':''}</div>`);
   $('#qStreak').textContent='🔥 '+G.streak;
   $('#qActs').hidden=false;
-  const canContinue=G.en>0 && G.hp>0;
+  if(G.extraDue>0)fb.insertAdjacentHTML('beforeend',`<div class="exp">📚 Còn ${G.extraDue} câu luyện tập bổ sung${ok?'':' · Sai +3 câu'}. Hoàn thành để chơi tiếp!</div>`);
+  const canContinue=G.en>0 && G.hp>0 && G.extraDue===0;
   $('#qNext').hidden=!canContinue;
-  $('#qMore').textContent=canContinue?'⚡ Câu tiếp (nạp thêm)':'⚡ Thử câu tiếp theo';
+  $('#qMore').textContent=G.extraDue>0?`📚 Câu tiếp theo (còn ${G.extraDue})`:canContinue?'⚡ Câu tiếp (nạp thêm)':'⚡ Thử câu tiếp theo';
 }
 
 $('#qOpts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b)pickAns(b)});
 $('#qMore').addEventListener('click',()=>{if(!G||G.state!=='q')return;G.state='play';askQ(false)});
-$('#qNext').addEventListener('click',()=>{if(!G||G.state!=='q')return;G.state='play';closeM('#mQ')});
+$('#qNext').addEventListener('click',()=>{if(!G||G.state!=='q'||G.extraDue>0||!G.answered)return;G.state='play';closeM('#mQ')});
 $('#bAns').addEventListener('click',()=>askQ(false));
 
 function shoot(){
@@ -1786,5 +1788,5 @@ getArt(worldId(1),artPortrait());
 })();
 }
 </script>
-<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261210-23 reward challenge</div></body>
+<div style="position:fixed;bottom:2px;right:6px;font:10px sans-serif;color:#64748b;pointer-events:none;z-index:70">build 20261210-24 extra practice</div></body>
 </html>
